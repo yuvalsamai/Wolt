@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AppEntry, DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types";
+import { errorMessage } from "@/lib/errors";
 
 type Props = {
   apps: DeliveryApp[]; // apps the user works with
@@ -90,7 +91,7 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
         entries: out,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "שמירה נכשלה, נסו שוב");
+      setError(errorMessage(err, "שמירה נכשלה, נסו שוב"));
       setSaving(false);
     }
   }

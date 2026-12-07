@@ -19,6 +19,7 @@ import {
   totals,
 } from "@/lib/stats";
 import DailyBars from "./DailyBars";
+import { errorMessage } from "@/lib/errors";
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: "day", label: "יום" },
@@ -48,7 +49,7 @@ export default function StatsView() {
     let alive = true;
     listShifts(from, to)
       .then((rows) => alive && setLoaded({ key: from.toISOString(), rows }))
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "טעינה נכשלה"));
+      .catch((e) => alive && setError(errorMessage(e, "טעינה נכשלה")));
     return () => {
       alive = false;
     };
