@@ -94,13 +94,33 @@ const toNum = (s: string) => {
   return best ? parseFloat(best) : null;
 };
 
-// Row labels on the Wolt screen. Order matters: the longer label first.
-const LABELS: [keyof ScreenshotData, RegExp][] = [
-  ["deliveries", /משלוחים/],
-  ["km", /מרחק/],
-  ["earnings", /ללא\s*טיפ/],
-  ["total", /תשלום/],
-  ["tips", /טיפים/],
+type Layout = { name: string; detect: RegExp; rows: [string, RegExp][] };
+
+// Each app's summary screen: how to recognise it, and its row labels. Order matters: first match wins.
+const LAYOUTS: Layout[] = [
+  {
+    // תן ביס: "תשלום למשלוח", "בונוס", "תשלום החזרים כספיים", "טיפים", total "סך ההכנסות" (label under the number)
+    name: "tenbis",
+    detect: /למשלוח|סך\s*ההכנס|בונוס/,
+    rows: [
+      ["refunds", /החזר/],
+      ["base", /למשלוח/],
+      ["bonus", /בונוס/],
+      ["tips", /טיפים/],
+    ],
+  },
+  {
+    // Wolt "הנתונים שלך"
+    name: "wolt",
+    detect: /./,
+    rows: [
+      ["deliveries", /משלוחים/],
+      ["km", /מרחק/],
+      ["earnings", /ללא\s*טיפ/],
+      ["total", /תשלום/],
+      ["tips", /טיפים/],
+    ],
+  },
 ];
 
 const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
@@ -110,9 +130,13 @@ function findDates(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g)) out.push(iso(+m[3], +m[2], +m[1]));
   if (out.length) return out;
-  // "7 בדצמבר" on the "today" tab, no year
-  for (const m of text.matchAll(/(\d{1,2})\s*ב?\S*?(ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)/g)) {
-    out.push(iso(new Date().getFullYear(), MONTHS.indexOf(m[2]) + 1, +m[1]));
+  // No year: "7 בדצמבר" (Wolt "today" tab) or "שבת דצמבר 05" (תן ביס)
+  const month = MONTHS.join("|");
+  const year = new Date().getFullYear();
+  for (const m of text.matchAll(new RegExp(`(\\d{1,2})\\s*ב?(${month})`, "g"))) out.push(iso(year, MONTHS.indexOf(m[2]) + 1, +m[1]));
+  if (out.length) return out;
+  for (const m of text.matchAll(new RegExp(`(${month})\\s*([0-9Oo]{1,2})\\b`, "g"))) {
+    out.push(iso(year, MONTHS.indexOf(m[1]) + 1, +m[2].replace(/[Oo]/g, "0")));
   }
   return out;
 }
@@ -128,10 +152,12 @@ export async function readScreenshot(file: Blob): Promise<ScreenshotData> {
   result.date_from = dates[0] ?? null;
   result.date_to = dates[1] ?? dates[0] ?? null;
 
+  const layout = LAYOUTS.find((l) => l.detect.test(data.text))!;
+  const found: Record<string, number> = {};
   const w = await nums();
   for (const line of lines) {
-    const key = LABELS.find(([, re]) => re.test(line.text))?.[0];
-    if (!key || result[key] != null) continue;
+    const key = layout.rows.find(([, re]) => re.test(line.text))?.[0];
+    if (!key || found[key] != null) continue;
     // The number sits at the left of the same row (RTL screen). Read just that part, then keep only the number.
     const { y0, y1 } = line.bbox;
     const h = y1 - y0;
@@ -144,7 +170,19 @@ export async function readScreenshot(file: Blob): Promise<ScreenshotData> {
     }
     const r = await w.recognize(part);
     const n = toNum(r.data.text);
-    if (n != null) (result[key] as number | null) = n;
+    if (n != null) found[key] = n;
+  }
+
+  if (layout.name === "tenbis") {
+    // Bonus counts as pay. GUESS: refunds pay back money the courier spent, so they are not income.
+    if (found.base != null || found.bonus != null) result.earnings = (found.base ?? 0) + (found.bonus ?? 0);
+    result.tips = found.tips ?? null;
+    if (result.earnings != null) result.total = result.earnings + (result.tips ?? 0);
+    // Each delivery is a "מסירה" row in the list under the summary.
+    const n = lines.filter((l) => /מסירה|מסיר/.test(l.text)).length;
+    result.deliveries = n || null;
+  } else {
+    for (const k of ["deliveries", "km", "total", "earnings", "tips"] as const) result[k] = found[k] ?? null;
   }
   return result;
 }
