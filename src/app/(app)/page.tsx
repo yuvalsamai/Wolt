@@ -15,7 +15,7 @@ export default async function HomePage() {
       </header>
 
       <Link
-        href="/shift"
+        href="/shift?start=1"
         className="block rounded-3xl bg-brand p-6 text-white shadow-lg active:bg-brand-dark"
       >
         <p className="text-sm opacity-90">משמרת</p>

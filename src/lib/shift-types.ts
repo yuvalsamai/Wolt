@@ -25,6 +25,9 @@ export type Shift = {
   km: number;
   notes: string | null;
   entries: AppEntry[];
+  paused_seconds: number; // finished pauses, not counted as work time
+  paused_at: string | null; // set while the clock is paused right now
 };
 
-export type ShiftInput = Omit<Shift, "id">;
+/** What the shift form saves. Pause fields are kept as they are. */
+export type ShiftInput = Omit<Shift, "id" | "paused_seconds" | "paused_at">;
