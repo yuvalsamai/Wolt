@@ -1,9 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { IBM_Plex_Sans_Hebrew, Rubik } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 
-const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo" });
+// Plex for reading, Rubik for numbers and headings (round, sturdy digits that read fast in the sun).
+const plex = IBM_Plex_Sans_Hebrew({
+  subsets: ["hebrew", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+});
+const rubik = Rubik({ subsets: ["hebrew", "latin"], weight: ["500", "600", "700"], variable: "--font-rubik" });
 
 export const metadata: Metadata = {
   title: "מעקב שליח",
@@ -19,12 +25,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#009de0",
+  themeColor: "#eef1f4",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl" className={heebo.variable}>
+    <html lang="he" dir="rtl" className={`${plex.variable} ${rubik.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         {children}
         <PwaRegister />

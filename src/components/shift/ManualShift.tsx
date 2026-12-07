@@ -21,7 +21,7 @@ export default function ManualShift() {
     })();
   }, [id]);
 
-  if (!allApps) return <p className="py-20 text-center text-gray-400">טוען…</p>;
+  if (!allApps) return <p className="py-20 text-center text-ink-3">טוען…</p>;
 
   return (
     <>
@@ -43,7 +43,7 @@ export default function ManualShift() {
             await deleteShift(shift.id);
             router.push("/stats");
           }}
-          className="mt-6 w-full py-3 text-red-600"
+          className="mt-4 w-full py-3 text-sm font-medium text-red-600"
         >
           מחיקת משמרת
         </button>

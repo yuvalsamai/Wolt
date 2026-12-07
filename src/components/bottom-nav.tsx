@@ -3,30 +3,57 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
 const items = [
-  { href: "/", label: "בית", icon: "🏠" },
-  { href: "/shift", label: "משמרת", icon: "⏱️" },
-  { href: "/stats", label: "סטטיסטיקה", icon: "📊" },
-  { href: "/account", label: "חשבון", icon: "👤" },
+  {
+    href: "/",
+    label: "בית",
+    icon: (
+      <svg viewBox="0 0 24 24" {...stroke}>
+        <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/stats",
+    label: "סטטיסטיקה",
+    icon: (
+      <svg viewBox="0 0 24 24" {...stroke}>
+        <path d="M5 20V13M12 20V5M19 20v-9" />
+      </svg>
+    ),
+  },
+  {
+    href: "/account",
+    label: "חשבון",
+    icon: (
+      <svg viewBox="0 0 24 24" {...stroke}>
+        <circle cx="12" cy="8.5" r="3.5" />
+        <path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5" />
+      </svg>
+    ),
+  },
 ];
 
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-gray-200 bg-white/95 backdrop-blur">
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+    <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/90 backdrop-blur-md">
+      <ul className="mx-auto grid max-w-md grid-cols-3">
         {items.map((item) => {
           const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
-                className={`flex flex-col items-center gap-0.5 pt-2 text-xs ${
-                  active ? "font-bold text-brand-dark" : "text-gray-500"
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 pt-2 text-[11px] transition-colors ${
+                  active ? "font-semibold text-ink" : "text-ink-3"
                 }`}
               >
-                <span className="text-xl" aria-hidden>
-                  {item.icon}
+                <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-brand/12 text-brand-dark" : ""}`}>
+                  <span className="block size-[22px]">{item.icon}</span>
                 </span>
                 {item.label}
               </Link>

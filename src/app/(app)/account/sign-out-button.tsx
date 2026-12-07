@@ -13,7 +13,7 @@ export function SignOutButton() {
         router.replace("/login");
         router.refresh();
       }}
-      className="h-12 w-full rounded-2xl border border-red-200 bg-white font-medium text-red-600"
+      className="h-11 w-full rounded-xl text-sm font-medium text-red-600 active:bg-red-50"
     >
       התנתקות
     </button>

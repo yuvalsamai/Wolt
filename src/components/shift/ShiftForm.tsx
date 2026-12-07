@@ -130,138 +130,258 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
     }
   }
 
+  const [showNotes, setShowNotes] = useState(!!notes);
+  const today = toDate();
+  const yesterday = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return toDate(d.toISOString());
+  })();
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <Section title="זמנים">
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="תאריך" className="col-span-2">
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} required />
-          </Field>
-          <Field label="התחלה">
-            <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className={inputCls} required />
-          </Field>
-          <Field label="סיום">
-            <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={inputCls} required />
-          </Field>
-          <NumField label="קילומטרים במשמרת" suffix="ק״מ" value={km} onChange={setKm} className="col-span-2" />
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      {/* when */}
+      <section className="card p-3.5">
+        <div className="flex items-center gap-1.5">
+          <DateChip active={date === today} onClick={() => setDate(today)}>
+            היום
+          </DateChip>
+          <DateChip active={date === yesterday} onClick={() => setDate(yesterday)}>
+            אתמול
+          </DateChip>
+          <PickerChip type="date" value={date} onChange={setDate} active={date !== today && date !== yesterday} label="תאריך אחר">
+            {date !== today && date !== yesterday ? fmtDate(date) : "תאריך אחר"}
+          </PickerChip>
         </div>
-      </Section>
 
-      <Section title="כמה הרווחתם בכל אפליקציה?">
+        <TimeRoute start={start} end={end} onStart={setStart} onEnd={setEnd} />
+
+        <label className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <span className="text-sm font-medium text-ink-2">קילומטרים</span>
+          <span className="relative w-32">
+            <input
+              inputMode="decimal"
+              placeholder="0"
+              value={km}
+              onChange={(e) => setKm(e.target.value)}
+              className="input num h-10 pl-10 text-center"
+            />
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-3">ק״מ</span>
+          </span>
+        </label>
+      </section>
+
+      {/* money per app */}
+      <section className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between px-1">
+          <h2 className="eyebrow">כמה הרווחתם בכל אפליקציה</h2>
+          <span className="text-[11px] text-ink-3">אפשר להשאיר ריק</span>
+        </div>
         {entries.length === 0 && (
-          <p className="rounded-xl bg-amber-50 p-3 text-amber-900">
-            לא נבחרו אפליקציות. אפשר לבחור אותן בעמוד החשבון.
-          </p>
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">לא נבחרו אפליקציות. אפשר לבחור אותן בעמוד החשבון.</p>
         )}
-        <div className="flex flex-col gap-3">
-          {entries.map((e, i) => {
-            const app = appById(e.app_id);
-            const color = app?.color ?? "#9ca3af";
-            return (
-              <div key={e.app_id} className="rounded-2xl border border-gray-200 bg-white p-3" style={{ borderInlineStartWidth: 4, borderInlineStartColor: color }}>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="font-bold">{app?.name ?? "אפליקציה"}</span>
-                  <span className="text-sm font-semibold tabular-nums text-gray-600">₪{fmt(draftIncome(e))}</span>
-                </div>
-                <ScreenshotFill onData={(d) => fillFromScreenshot(i, d)} />
-                {notices[e.app_id] && (
-                  <ul className="mb-2 list-disc rounded-xl bg-sky-50 px-6 py-2 text-sm text-sky-900">
-                    {notices[e.app_id].map((n) => (
-                      <li key={n}>{n}</li>
-                    ))}
-                  </ul>
-                )}
-                <div className="grid grid-cols-2 gap-2">
-                  <NumField label="תשלום מהאפליקציה" suffix="₪" value={e.earnings} onChange={(v) => setField(i, "earnings", v)} />
-                  <NumField label="משלוחים" value={e.deliveries} onChange={(v) => setField(i, "deliveries", v)} integer />
-                  <NumField label="טיפים באשראי" suffix="₪" value={e.tips_card} onChange={(v) => setField(i, "tips_card", v)} />
-                  <NumField label="טיפים במזומן" suffix="₪" value={e.tips_cash} onChange={(v) => setField(i, "tips_cash", v)} />
-                </div>
+        {entries.map((e, i) => {
+          const app = appById(e.app_id);
+          const color = app?.color ?? "#9ca3af";
+          const sum = draftIncome(e);
+          return (
+            <div key={e.app_id} className="card overflow-hidden">
+              <div className="flex items-center gap-2 px-3.5 pb-2 pt-3">
+                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                <span className="font-display text-[15px] font-semibold">{app?.name ?? "אפליקציה"}</span>
+                <ScreenshotFill
+                  onData={(d) => fillFromScreenshot(i, d)}
+                  onError={(m) => setNotices((n) => ({ ...n, [e.app_id]: [m] }))}
+                />
+                <span className={`num ms-auto text-[15px] font-semibold ${sum > 0 ? "text-money" : "text-ink-3"}`}>₪{fmt(sum)}</span>
               </div>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs text-gray-500">אפליקציה שלא עבדתם בה במשמרת הזאת אפשר להשאיר ריקה.</p>
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 text-emerald-900">
-          <span>סה״כ למשמרת</span>
-          <span className="text-xl font-bold tabular-nums">₪{fmt(total)}</span>
-        </div>
-      </Section>
+              {notices[e.app_id] && (
+                <ul className="mx-3.5 mb-2 space-y-0.5 rounded-lg bg-brand/8 px-3 py-2 text-xs leading-relaxed text-brand-dark">
+                  {notices[e.app_id].map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              )}
+              <div className="grid grid-cols-4 gap-1.5 px-3.5 pb-3.5">
+                <MiniField label="תשלום" value={e.earnings} onChange={(v) => setField(i, "earnings", v)} />
+                <MiniField label="טיפ אשראי" value={e.tips_card} onChange={(v) => setField(i, "tips_card", v)} />
+                <MiniField label="טיפ מזומן" value={e.tips_cash} onChange={(v) => setField(i, "tips_cash", v)} />
+                <MiniField label="משלוחים" value={e.deliveries} onChange={(v) => setField(i, "deliveries", v)} integer />
+              </div>
+            </div>
+          );
+        })}
+      </section>
 
-      <Field label="הערות (לא חובה)">
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} />
-      </Field>
-
-      {error && <p className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
-
-      <div className="flex gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex-1 rounded-2xl bg-sky-600 py-4 text-lg font-bold text-white active:scale-[0.98] disabled:opacity-60"
-        >
-          {saving ? "שומר…" : submitLabel}
+      {showNotes ? (
+        <label className="flex flex-col gap-1">
+          <span className="eyebrow px-1">הערות</span>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="input h-auto py-2" autoFocus />
+        </label>
+      ) : (
+        <button type="button" onClick={() => setShowNotes(true)} className="self-start px-1 text-sm font-medium text-brand-dark">
+          + הוספת הערה
         </button>
+      )}
+
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      {/* total + save, stays above the bottom nav */}
+      <div className="sticky bottom-[76px] z-10 -mx-1 mt-1 flex items-center gap-2 rounded-2xl border border-line bg-white/95 p-2 shadow-[0_8px_30px_-12px_rgb(14_26_36/0.25)] backdrop-blur">
+        <div className="px-2">
+          <p className="text-[11px] leading-none text-ink-3">סה״כ</p>
+          <p className="num mt-1 text-xl font-semibold leading-none text-money">₪{fmt(total)}</p>
+        </div>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded-2xl border border-gray-300 px-5 py-4 text-gray-700">
+          <button type="button" onClick={onCancel} className="btn-ghost ms-auto h-11 px-4">
             ביטול
           </button>
         )}
+        <button type="submit" disabled={saving} className={`btn-primary h-11 flex-1 ${onCancel ? "" : "ms-auto"}`}>
+          {saving ? "שומר…" : submitLabel}
+        </button>
       </div>
     </form>
   );
 }
 
 const fmt = (v: number) => v.toLocaleString("he-IL", { maximumFractionDigits: 2 });
+const fmtDate = (d: string) =>
+  new Date(`${d}T12:00`).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" });
 
-const inputCls =
-  "w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-lg text-gray-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200";
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function DateChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-2 text-sm font-semibold text-gray-500">{title}</h2>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`h-8 rounded-full px-3.5 text-sm font-medium transition ${
+        active ? "bg-ink text-white" : "bg-ink/[0.05] text-ink-2"
+      }`}
+    >
       {children}
-    </section>
+    </button>
   );
 }
 
-function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
+/** Looks like a chip/text, opens the phone's own date or time picker on tap. */
+function PickerChip({
+  type,
+  value,
+  onChange,
+  active,
+  label,
+  className,
+  children,
+}: {
+  type: "date" | "time";
+  value: string;
+  onChange: (v: string) => void;
+  active?: boolean;
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <label className={`flex flex-col gap-1 ${className}`}>
-      <span className="text-sm text-gray-700">{label}</span>
+    <span
+      className={
+        className ??
+        `relative flex h-8 items-center gap-1 rounded-full px-3.5 text-sm font-medium transition ${
+          active ? "bg-ink text-white" : "bg-ink/[0.05] text-ink-2"
+        }`
+      }
+    >
       {children}
-    </label>
+      <input
+        type={type}
+        value={value}
+        required
+        aria-label={label}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker();
+          } catch {}
+        }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </span>
   );
 }
 
-function NumField({
+/**
+ * Start and end time drawn as a little route: pickup dot, line, drop-off dot,
+ * with the shift length riding on the line. Each time opens the native picker.
+ */
+function TimeRoute({
+  start,
+  end,
+  onStart,
+  onEnd,
+}: {
+  start: string;
+  end: string;
+  onStart: (v: string) => void;
+  onEnd: (v: string) => void;
+}) {
+  const mins = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+  let diff = mins(end) - mins(start);
+  const overnight = diff < 0;
+  if (overnight) diff += 24 * 60;
+  const len = diff === 0 ? "—" : `${Math.floor(diff / 60)}:${pad(diff % 60)} ש׳`;
+
+  return (
+    <div className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-3">
+      <span className="eyebrow">התחלה</span>
+      <span />
+      <span className="eyebrow text-end">סיום{overnight ? " · למחרת" : ""}</span>
+
+      <PickerChip type="time" value={start} onChange={onStart} label="שעת התחלה" className="relative rounded-lg px-1 -mx-1 active:bg-ink/5">
+        <span className="num text-[28px] font-semibold leading-tight" dir="ltr">
+          {start}
+        </span>
+      </PickerChip>
+      <span className="relative flex items-center" aria-hidden>
+        <span className="size-2 rounded-full bg-brand" />
+        <span className="h-0 flex-1 border-t-2 border-dashed border-brand/40" />
+        <span className="num absolute left-1/2 -translate-x-1/2 rounded-full bg-white px-2 text-xs font-medium text-ink-2 ring-1 ring-line">
+          {len}
+        </span>
+        <span className="size-2 rounded-full border-2 border-brand bg-white" />
+      </span>
+      <PickerChip type="time" value={end} onChange={onEnd} label="שעת סיום" className="relative rounded-lg px-1 -mx-1 text-end active:bg-ink/5">
+        <span className="num text-[28px] font-semibold leading-tight" dir="ltr">
+          {end}
+        </span>
+      </PickerChip>
+    </div>
+  );
+}
+
+function MiniField({
   label,
   value,
   onChange,
-  suffix,
   integer,
-  className = "",
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
-  suffix?: string;
   integer?: boolean;
-  className?: string;
 }) {
   return (
-    <Field label={label} className={className}>
-      <div className="relative">
-        <input
-          inputMode={integer ? "numeric" : "decimal"}
-          placeholder="0"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={`${inputCls} ${suffix ? "pl-10" : ""}`}
-        />
-        {suffix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">{suffix}</span>}
-      </div>
-    </Field>
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="field-label truncate text-center">{label}</span>
+      <input
+        inputMode={integer ? "numeric" : "decimal"}
+        placeholder={integer ? "0" : "₪0"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="input num h-10 px-1 text-center"
+      />
+    </label>
   );
 }

@@ -12,14 +12,14 @@ export default function DailyBars({ data, compact }: { data: { date: Date; incom
 
   return (
     <div>
-      <p className="mb-2 h-5 text-sm text-gray-700">
+      <p className="mb-2 h-4 text-xs text-ink-2">
         {sel
           ? `${sel.date.toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" })}: ${ils(sel.income)}`
           : data[best].income > 0
             ? `היום הכי טוב: ${data[best].date.toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" })} · ${ils(data[best].income)}`
             : ""}
       </p>
-      <div className="flex h-32 items-end gap-[2px] border-b border-gray-200" role="img" aria-label="הכנסה לפי יום">
+      <div className="flex h-28 items-end gap-[2px] border-b border-line" role="img" aria-label="הכנסה לפי יום">
         {data.map((d, i) => (
           <button
             key={i}
@@ -29,13 +29,13 @@ export default function DailyBars({ data, compact }: { data: { date: Date; incom
             aria-label={`${d.date.toLocaleDateString("he-IL")}: ${ils(d.income)}`}
           >
             <span
-              className={`w-full rounded-t-[4px] ${active === i ? "bg-sky-800" : "bg-sky-500"}`}
+              className={`w-full rounded-t-[3px] ${active === i ? "bg-brand-dark" : "bg-brand/70"}`}
               style={{ height: `${(d.income / max) * 100}%`, minHeight: d.income > 0 ? 2 : 0 }}
             />
           </button>
         ))}
       </div>
-      <div className="mt-1 flex gap-[2px] text-center text-[10px] text-gray-500">
+      <div className="mt-1 flex gap-[2px] text-center text-[10px] text-ink-3">
         {data.map((d, i) => (
           <span key={i} className="flex-1">
             {compact

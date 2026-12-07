@@ -56,14 +56,14 @@ export default function AppsSettings() {
   }
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="font-medium">האפליקציות שלי</p>
-      <p className="mt-1 text-sm text-gray-500">
+    <section className="card p-4">
+      <p className="font-display font-semibold">האפליקציות שלי</p>
+      <p className="mt-1 text-xs text-ink-3">
         סמנו עם אילו אפליקציות אתם עובדים. כל משמרת תכלול את כולן, ובסיום תרשמו כמה הרווחתם בכל אחת.
       </p>
 
       {apps === null ? (
-        <p className="py-4 text-center text-gray-400">טוען…</p>
+        <p className="py-4 text-center text-ink-3">טוען…</p>
       ) : (
         <ul className="mt-3 flex flex-col gap-2">
           {apps.map((a) => {
@@ -75,16 +75,16 @@ export default function AppsSettings() {
                   role="switch"
                   aria-checked={on}
                   onClick={() => toggle(a)}
-                  className={`flex w-full items-center justify-between rounded-xl border-2 px-4 py-3 text-start ${
-                    on ? "border-sky-500 bg-sky-50" : "border-gray-200 bg-white text-gray-500"
+                  className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-sm ${
+                    on ? "border-brand bg-brand/5" : "border-line bg-white text-ink-3"
                   }`}
                 >
                   <span className="flex items-center gap-2 font-medium">
-                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: a.color ?? "#9ca3af" }} />
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: a.color ?? "#9ca3af" }} />
                     {a.name}
                   </span>
                   <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-md text-sm text-white ${on ? "bg-sky-600" : "border-2 border-gray-300 bg-white"}`}
+                    className={`flex size-5 items-center justify-center rounded-md text-xs text-white ${on ? "bg-brand" : "border-2 border-line bg-white"}`}
                   >
                     {on ? "✓" : ""}
                   </span>
@@ -101,9 +101,9 @@ export default function AppsSettings() {
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           placeholder="אפליקציה אחרת…"
-          className="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2"
+          className="input h-10 min-w-0 flex-1"
         />
-        <button type="submit" disabled={busy || !name.trim()} className="rounded-xl bg-gray-900 px-4 py-2 text-white disabled:opacity-40">
+        <button type="submit" disabled={busy || !name.trim()} className="rounded-xl bg-ink px-4 text-sm font-medium text-white disabled:opacity-40">
           הוספה
         </button>
       </form>

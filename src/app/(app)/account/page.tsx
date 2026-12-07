@@ -10,12 +10,12 @@ export default async function AccountPage() {
   const email = (data?.claims?.email as string | undefined) ?? "";
 
   return (
-    <main className="space-y-5 px-5 pt-8">
-      <h1 className="text-2xl font-bold">חשבון</h1>
+    <main className="mx-auto w-full max-w-md space-y-3 px-4 pb-6 pt-7">
+      <h1 className="mb-4 px-1 font-display text-2xl font-semibold">חשבון</h1>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <p className="text-sm text-gray-500">מחובר/ת בתור</p>
-        <p className="mt-1 font-medium" dir="ltr">
+      <section className="card p-4">
+        <p className="eyebrow">מחובר/ת בתור</p>
+        <p className="mt-0.5 text-sm font-medium" dir="ltr">
           {email}
         </p>
       </section>

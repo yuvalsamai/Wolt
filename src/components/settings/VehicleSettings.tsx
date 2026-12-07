@@ -69,10 +69,10 @@ export function VehicleSettings() {
   const per100 = fuelCost(100, { vehicle, km_per_liter: kpl, fuel_price_override: num(priceOverride) }, price);
 
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
+    <section className="space-y-4 card p-4">
       <div>
-        <p className="font-medium">איך אני עושה משלוחים</p>
-        <p className="mt-1 text-sm text-gray-500">משמש לחישוב עלות הדלק והרווח נטו בכל משמרת.</p>
+        <p className="font-display font-semibold">איך אני עושה משלוחים</p>
+        <p className="mt-1 text-xs text-ink-3">משמש לחישוב עלות הדלק והרווח נטו בכל משמרת.</p>
       </div>
 
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="כלי רכב">
@@ -83,11 +83,11 @@ export function VehicleSettings() {
             role="radio"
             aria-checked={vehicle === v.id}
             onClick={() => pick(v.id)}
-            className={`flex h-20 flex-col items-center justify-center rounded-xl border text-sm font-medium ${
-              vehicle === v.id ? "border-brand bg-brand/10 text-brand-dark" : "border-gray-200 text-gray-700"
+            className={`flex h-16 flex-col items-center justify-center gap-0.5 rounded-xl border text-xs font-medium ${
+              vehicle === v.id ? "border-brand bg-brand/10 text-brand-dark" : "border-line text-ink-2"
             }`}
           >
-            <span className="text-2xl" aria-hidden>
+            <span className="text-xl" aria-hidden>
               {v.icon}
             </span>
             {v.label}
@@ -98,7 +98,7 @@ export function VehicleSettings() {
       {needsFuel ? (
         <>
           <label className="block">
-            <span className="text-sm text-gray-600">צריכה ממוצעת (ק״מ לליטר)</span>
+            <span className="field-label text-xs">צריכה ממוצעת (ק״מ לליטר)</span>
             <input
               inputMode="decimal"
               value={kmPerLiter}
@@ -107,12 +107,12 @@ export function VehicleSettings() {
                 setStatus("idle");
               }}
               placeholder={String(VEHICLES.find((x) => x.id === vehicle)?.defaultKmPerLiter ?? "")}
-              className="mt-1 h-12 w-full rounded-xl border border-gray-200 px-3 text-lg"
+              className="input num mt-1"
             />
           </label>
 
           <label className="block">
-            <span className="text-sm text-gray-600">
+            <span className="field-label text-xs">
               מחיר ליטר (₪), ריק = מחיר רשמי: {price.toFixed(2)} ₪
               {validFrom ? ` מ-${validFrom.split("-").reverse().join("/")}` : ""}
             </span>
@@ -124,25 +124,25 @@ export function VehicleSettings() {
                 setStatus("idle");
               }}
               placeholder={price.toFixed(2)}
-              className="mt-1 h-12 w-full rounded-xl border border-gray-200 px-3 text-lg"
+              className="input num mt-1"
             />
           </label>
 
           {kpl && kpl > 0 ? (
-            <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-700">
+            <p className="rounded-xl bg-paper px-3 py-2 text-xs text-ink-2">
               בערך <b>{(per100 / 100).toFixed(2)} ₪</b> דלק לכל ק״מ ({per100.toFixed(0)} ₪ ל-100 ק״מ)
             </p>
           ) : null}
         </>
       ) : (
-        <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-700">באופניים אין עלות דלק 🙂</p>
+        <p className="rounded-xl bg-paper px-3 py-2 text-xs text-ink-2">באופניים אין עלות דלק 🙂</p>
       )}
 
       <button
         type="button"
         onClick={save}
         disabled={status === "saving" || status === "loading"}
-        className="h-12 w-full rounded-2xl bg-brand font-medium text-white disabled:opacity-50"
+        className="btn-primary h-11 w-full"
       >
         {status === "saving" ? "שומר…" : status === "saved" ? "נשמר ✓" : "שמירה"}
       </button>
