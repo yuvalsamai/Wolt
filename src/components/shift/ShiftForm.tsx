@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { AppEntry, DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types";
 import { errorMessage } from "@/lib/errors";
+import type { ScreenshotData } from "@/lib/screenshot-ocr";
+import ScreenshotFill from "./ScreenshotFill";
 
 type Props = {
   apps: DeliveryApp[]; // apps the user works with
@@ -54,6 +56,38 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notices, setNotices] = useState<Record<string, string[]>>({});
+
+  /** Prefill one app card (and km, if still empty) from a read screenshot. The user checks before saving. */
+  function fillFromScreenshot(i: number, d: ScreenshotData) {
+    const tips = d.tips ?? null;
+    const earnings = d.earnings ?? (d.total != null ? d.total - (tips ?? 0) : null);
+    const s = (v: number | null) => (v != null && v > 0 ? String(Math.round(v * 100) / 100) : undefined);
+    setEntries((list) =>
+      list.map((e, j) =>
+        j !== i
+          ? e
+          : {
+              ...e,
+              deliveries: s(d.deliveries) ?? e.deliveries,
+              earnings: s(earnings) ?? e.earnings,
+              tips_card: s(tips) ?? e.tips_card,
+            },
+      ),
+    );
+    const notes = ["מולא מצילום המסך. בדקו שהמספרים נכונים לפני השמירה, הקריאה לא תמיד מדויקת."];
+    if (d.km != null && d.km > 0) {
+      if (!km) setKm(String(d.km));
+      else if (parseNum(km) !== d.km) notes.push(`בצילום ${d.km} ק״מ, אבל כבר רשום ${km} ק״מ ולא שינינו.`);
+    }
+    if (d.date_from && d.date_to && d.date_from !== d.date_to) {
+      notes.push("שימו לב: הצילום מסכם כמה ימים, לא משמרת אחת.");
+    } else if (d.date_from && d.date_from !== date) {
+      notes.push(`שימו לב: התאריך בצילום (${d.date_from.split("-").reverse().join(".")}) שונה מתאריך המשמרת.`);
+    }
+    if (tips == null) notes.push("בצילום אין שורת טיפים, אז כל הסכום נרשם כתשלום.");
+    setNotices((n) => ({ ...n, [entries[i].app_id]: notes }));
+  }
 
   const appById = (id: string) => (allApps ?? apps).find((a) => a.id === id);
   const total = entries.reduce((a, e) => a + draftIncome(e), 0);
@@ -129,6 +163,14 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
                   <span className="font-bold">{app?.name ?? "אפליקציה"}</span>
                   <span className="text-sm font-semibold tabular-nums text-gray-600">₪{fmt(draftIncome(e))}</span>
                 </div>
+                <ScreenshotFill onData={(d) => fillFromScreenshot(i, d)} />
+                {notices[e.app_id] && (
+                  <ul className="mb-2 list-disc rounded-xl bg-sky-50 px-6 py-2 text-sm text-sky-900">
+                    {notices[e.app_id].map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <NumField label="תשלום מהאפליקציה" suffix="₪" value={e.earnings} onChange={(v) => setField(i, "earnings", v)} />
                   <NumField label="משלוחים" value={e.deliveries} onChange={(v) => setField(i, "deliveries", v)} integer />
