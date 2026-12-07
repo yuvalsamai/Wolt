@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import AppsSettings from "@/components/settings/AppsSettings";
 import { SignOutButton } from "./sign-out-button";
 
 export default async function AccountPage() {
@@ -17,10 +18,7 @@ export default async function AccountPage() {
         </p>
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <p className="font-medium">אפליקציות משלוחים</p>
-        <p className="mt-1 text-sm text-gray-500">Wolt, תן ביס, משלוחה ועוד. בקרוב.</p>
-      </section>
+      <AppsSettings />
 
       <SignOutButton />
     </main>
