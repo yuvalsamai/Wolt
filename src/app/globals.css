@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #009de0;
+  --color-brand-dark: #0079ad;
+  --font-sans: var(--font-heebo), system-ui, sans-serif;
+}
+
+html,
+body {
+  background: #f4f6f8;
+  color: #111827;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Room for the iPhone home bar under the bottom nav */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
