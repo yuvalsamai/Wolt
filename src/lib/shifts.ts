@@ -10,7 +10,7 @@ import type { AppEntry, DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types
 const useDemo = !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const SHIFT_SELECT =
-  "id, started_at, ended_at, km, notes, app_id, deliveries, earnings, tips_card, tips_cash, " +
+  "id, started_at, ended_at, km, notes, paused_at, paused_seconds, app_id, deliveries, earnings, tips_card, tips_cash, " +
   "shift_apps(app_id, deliveries, earnings, tips_card, tips_cash)";
 
 type ShiftRow = {
@@ -19,6 +19,8 @@ type ShiftRow = {
   ended_at: string | null;
   km: number | string | null;
   notes: string | null;
+  paused_at: string | null;
+  paused_seconds: number | null;
   // legacy single-app columns (shifts saved before shift_apps existed)
   app_id: string | null;
   deliveries: number | null;
@@ -44,7 +46,16 @@ function fromRow(r: ShiftRow): Shift {
       { app_id: r.app_id, deliveries: n(r.deliveries), earnings: n(r.earnings), tips_card: n(r.tips_card), tips_cash: n(r.tips_cash) },
     ];
   }
-  return { id: r.id, started_at: r.started_at, ended_at: r.ended_at, km: n(r.km), notes: r.notes, entries };
+  return {
+    id: r.id,
+    started_at: r.started_at,
+    ended_at: r.ended_at,
+    km: n(r.km),
+    notes: r.notes,
+    entries,
+    paused_seconds: n(r.paused_seconds),
+    paused_at: r.paused_at ?? null,
+  };
 }
 
 const hasValue = (e: AppEntry) => e.deliveries + e.earnings + e.tips_card + e.tips_cash > 0;
@@ -131,7 +142,9 @@ export async function getActiveShift(): Promise<Shift | null> {
 export async function startShift(): Promise<Shift> {
   const started_at = new Date().toISOString();
   if (useDemo) {
-    const s: Shift = { id: crypto.randomUUID(), started_at, ended_at: null, km: 0, notes: null, entries: [] };
+    const s: Shift = {
+      id: crypto.randomUUID(), started_at, ended_at: null, km: 0, notes: null, entries: [], paused_seconds: 0, paused_at: null,
+    };
     lsWrite(LS_SHIFTS, [...demoShifts(), s]);
     return s;
   }
@@ -147,29 +160,51 @@ export async function startShift(): Promise<Shift> {
   return fromRow(data as unknown as ShiftRow);
 }
 
-/** Stop the clock now. The money is filled in afterwards with saveShift. */
-export async function endShift(id: string): Promise<Shift> {
-  const ended_at = new Date().toISOString();
+async function patchShift(id: string, patch: Partial<Shift>): Promise<Shift> {
   if (useDemo) {
-    const rows = demoShifts().map((s) => (s.id === id ? { ...s, ended_at } : s));
+    const rows = demoShifts().map((s) => (s.id === id ? { ...s, ...patch } : s));
     lsWrite(LS_SHIFTS, rows);
     return rows.find((s) => s.id === id)!;
   }
-  const { data, error } = await createClient()
-    .from("shifts")
-    .update({ ended_at })
-    .eq("id", id)
-    .select(SHIFT_SELECT)
-    .single();
+  const { data, error } = await createClient().from("shifts").update(patch).eq("id", id).select(SHIFT_SELECT).single();
   if (error) throw error;
   return fromRow(data as unknown as ShiftRow);
+}
+
+/** Seconds of the pause that is running now (0 if not paused). */
+const openPauseSeconds = (s: Shift, at = Date.now()) =>
+  s.paused_at ? Math.max(0, Math.round((at - new Date(s.paused_at).getTime()) / 1000)) : 0;
+
+/** Pause the clock (tap during a shift). */
+export async function pauseShift(s: Shift): Promise<Shift> {
+  if (s.paused_at) return s;
+  return patchShift(s.id, { paused_at: new Date().toISOString() });
+}
+
+/** Resume after a pause: the pause is added to paused_seconds. */
+export async function resumeShift(s: Shift): Promise<Shift> {
+  if (!s.paused_at) return s;
+  return patchShift(s.id, { paused_at: null, paused_seconds: s.paused_seconds + openPauseSeconds(s) });
+}
+
+/** Stop the clock now (long press). The money is filled in afterwards with saveShift. */
+export async function endShift(s: Shift): Promise<Shift> {
+  const now = Date.now();
+  return patchShift(s.id, {
+    ended_at: new Date(now).toISOString(),
+    paused_at: null,
+    paused_seconds: s.paused_seconds + openPauseSeconds(s, now),
+  });
 }
 
 /** Create (id = null) or update a finished shift, replacing its per-app entries. */
 export async function saveShift(id: string | null, input: ShiftInput): Promise<void> {
   const entries = input.entries.filter(hasValue);
   if (useDemo) {
-    const s: Shift = { ...input, entries, id: id ?? crypto.randomUUID() };
+    const prev = id ? demoShifts().find((x) => x.id === id) : undefined;
+    const s: Shift = {
+      ...input, entries, id: id ?? crypto.randomUUID(), paused_seconds: prev?.paused_seconds ?? 0, paused_at: null,
+    };
     lsWrite(LS_SHIFTS, id ? demoShifts().map((x) => (x.id === id ? s : x)) : [...demoShifts(), s]);
     return;
   }

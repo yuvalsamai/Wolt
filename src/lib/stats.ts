@@ -18,9 +18,17 @@ export type Totals = {
   perDelivery: number | null;
 };
 
+/** Worked hours: from start to end, minus pauses. */
 export function shiftHours(s: Shift): number {
   if (!s.ended_at) return 0;
-  return Math.max(0, (new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) / 3_600_000);
+  const ms = new Date(s.ended_at).getTime() - new Date(s.started_at).getTime() - (s.paused_seconds ?? 0) * 1000;
+  return Math.max(0, ms / 3_600_000);
+}
+
+/** Worked milliseconds of a running shift at time `now` (pauses excluded). */
+export function workedMs(s: Shift, now: number): number {
+  const openPause = s.paused_at ? now - new Date(s.paused_at).getTime() : 0;
+  return Math.max(0, now - new Date(s.started_at).getTime() - (s.paused_seconds ?? 0) * 1000 - openPause);
 }
 
 const entryIncome = (e: AppEntry) => e.earnings + e.tips_card + e.tips_cash;
