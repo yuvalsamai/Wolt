@@ -13,11 +13,11 @@ export default async function LoginPage({
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand text-3xl text-white shadow-lg">
+        <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand text-2xl text-white">
           🛵
         </div>
-        <h1 className="text-2xl font-bold">מעקב שליח</h1>
-        <p className="mt-1 text-gray-500">כמה נכנס, כמה לקילומטר, הכל במקום אחד</p>
+        <h1 className="font-display text-2xl font-semibold">מעקב שליח</h1>
+        <p className="mt-1 text-ink-3">כמה נכנס, כמה לקילומטר, הכל במקום אחד</p>
       </div>
 
       {!configured && (

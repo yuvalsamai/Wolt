@@ -40,7 +40,7 @@ export default function ShiftClock() {
         } else {
           setMode("idle");
         }
-        if (autoStart) router.replace("/shift");
+        if (autoStart) router.replace("/");
       } catch (e) {
         setError(msg(e));
         setMode("idle");
@@ -100,17 +100,17 @@ export default function ShiftClock() {
   }
 
   if (mode === "loading") {
-    return <p className="py-20 text-center text-gray-400">טוען…</p>;
+    return <p className="py-20 text-center text-ink-3">טוען…</p>;
   }
 
   if (mode === "finishing" && shift) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="rounded-2xl bg-emerald-50 p-4 text-emerald-900">
-          <p className="text-lg font-bold">המשמרת הסתיימה 👏</p>
-          <p className="text-sm">עכשיו נמלא כמה נתונים. אפשר לתקן את הזמנים אם צריך.</p>
+        <div className="px-1">
+          <h1 className="font-display text-2xl font-semibold">סיימתם משמרת 👏</h1>
+          <p className="mt-0.5 text-sm text-ink-2">רושמים כמה נכנס, ואפשר לתקן את השעות אם צריך.</p>
           {shift.paused_seconds > 0 && (
-            <p className="mt-1 text-sm">
+            <p className="mt-1 text-xs text-ink-3">
               נרשמו {Math.round(shift.paused_seconds / 60)} דק׳ הפסקה, והן לא נספרות בזמן העבודה.
             </p>
           )}
@@ -131,14 +131,14 @@ export default function ShiftClock() {
 
   if (mode === "saved") {
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <p className="text-5xl">✅</p>
-        <p className="text-xl font-bold">המשמרת נשמרה</p>
-        <div className="flex gap-3">
-          <Link href="/stats" className="rounded-2xl bg-sky-600 px-6 py-3 font-bold text-white">
+      <div className="flex flex-col items-center gap-3 py-16 text-center">
+        <span className="flex size-16 items-center justify-center rounded-full bg-money-soft text-3xl text-money">✓</span>
+        <p className="font-display text-xl font-semibold">המשמרת נשמרה</p>
+        <div className="mt-2 flex gap-2">
+          <Link href="/stats" className="btn-primary">
             לסטטיסטיקה
           </Link>
-          <button onClick={() => setMode("idle")} className="rounded-2xl border border-gray-300 px-6 py-3">
+          <button onClick={() => setMode("idle")} className="btn-ghost">
             חזרה
           </button>
         </div>
@@ -154,26 +154,30 @@ export default function ShiftClock() {
     : 0;
 
   return (
-    <div className="flex flex-col items-center gap-8 pt-4">
+    <div className="flex flex-col items-center gap-6 pt-2">
       {running ? (
         <div className="text-center">
-          <p className="text-gray-500">
+          <p className="flex items-center justify-center gap-1.5 text-sm text-ink-2">
+            <span className={`size-2 rounded-full ${paused ? "bg-pause" : "animate-pulse bg-money"}`} aria-hidden />
             {paused ? "בהפסקה" : "במשמרת"} · התחלתם ב-
             {new Date(running.started_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
           </p>
-          <p className={`mt-2 font-mono text-5xl font-bold tabular-nums ${paused ? "text-amber-600" : "text-gray-900"}`} dir="ltr">
+          <p className={`num mt-1 text-[56px] font-semibold leading-none tracking-tight ${paused ? "text-pause" : "text-ink"}`} dir="ltr">
             {formatDuration(elapsed)}
           </p>
-          {pauseTotalMin > 0 && <p className="mt-1 text-sm text-gray-500">הפסקות: {pauseTotalMin} דק׳ (לא נספרות)</p>}
+          {pauseTotalMin > 0 && <p className="mt-2 text-xs text-ink-3">הפסקות: {pauseTotalMin} דק׳ (לא נספרות)</p>}
         </div>
       ) : (
-        <p className="text-center text-lg font-semibold text-gray-700">מוכנים לצאת לדרך?</p>
+        <div className="text-center">
+          <h1 className="font-display text-2xl font-semibold">מוכנים לצאת לדרך?</h1>
+          <p className="mt-0.5 text-sm text-ink-2">לחיצה אחת והשעון רץ</p>
+        </div>
       )}
 
       {running ? (
         <PressButton
           disabled={busy}
-          color={paused ? "#d97706" : "#16a34a"}
+          color={paused ? "#e08a00" : "#0c8f5f"}
           onTap={onTogglePause}
           onLongPress={onStop}
           label={paused ? "המשך" : "הפסקה"}
@@ -184,36 +188,42 @@ export default function ShiftClock() {
         <button
           onClick={onStart}
           disabled={busy}
-          className="flex h-56 w-56 flex-col items-center justify-center rounded-full bg-sky-600 text-white shadow-xl transition active:scale-95 disabled:opacity-60"
+          className="flex size-40 flex-col items-center justify-center rounded-full bg-brand text-white shadow-[0_18px_40px_-14px_rgb(0_157_224/0.7)] ring-8 ring-brand/10 transition active:scale-95 disabled:opacity-60"
           aria-label="התחלת משמרת"
         >
-          <span className="text-4xl">▶</span>
-          <span className="mt-2 text-2xl font-bold">התחלת משמרת</span>
+          <svg viewBox="0 0 24 24" className="size-9" fill="currentColor" aria-hidden>
+            <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+          </svg>
+          <span className="mt-1.5 font-display text-lg font-semibold">התחלת משמרת</span>
         </button>
       )}
 
       {/* the apps this shift covers (chosen in the account page) */}
       <div className="flex flex-col items-center gap-2">
-        <p className="text-sm text-gray-500">{running ? "עובדים עכשיו עם" : "המשמרת תכלול את"}</p>
+        <p className="eyebrow">{running ? "עובדים עכשיו עם" : "המשמרת תכלול את"}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {apps.map((a) => (
-            <span key={a.id} className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: a.color ?? "#9ca3af" }} />
+            <span key={a.id} className="flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium">
+              <span className="size-2 rounded-full" style={{ backgroundColor: a.color ?? "#9ca3af" }} />
               {a.name}
             </span>
           ))}
           {apps.length === 0 && <span className="text-sm text-amber-700">לא נבחרו אפליקציות</span>}
         </div>
-        <Link href="/account" className="text-xs text-sky-700 underline underline-offset-4">
+        <Link href="/account" className="text-xs text-ink-3 underline underline-offset-4">
           שינוי האפליקציות שלי
         </Link>
       </div>
 
-      {error && <p className="w-full rounded-lg bg-red-50 p-3 text-center text-red-700">{error}</p>}
+      {error && <p className="w-full rounded-xl bg-red-50 p-3 text-center text-sm text-red-700">{error}</p>}
 
       {!running && (
-        <Link href="/shift/new" className="text-sky-700 underline underline-offset-4">
-          שכחתי להפעיל? הוספת משמרת ידנית
+        <Link href="/shift/new" className="card flex w-full items-center justify-between px-4 py-3 text-sm">
+          <span>
+            <span className="block font-medium">שכחתם להפעיל?</span>
+            <span className="block text-xs text-ink-3">הוספת משמרת שכבר עשיתם</span>
+          </span>
+          <span className="text-ink-3" aria-hidden>‹</span>
         </Link>
       )}
     </div>
@@ -275,7 +285,7 @@ function PressButton({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-4">
       <button
         type="button"
         disabled={disabled}
@@ -290,8 +300,8 @@ function PressButton({
             onTap();
           }
         }}
-        className="relative flex h-56 w-56 touch-none select-none flex-col items-center justify-center rounded-full text-white shadow-xl transition active:scale-95 disabled:opacity-60"
-        style={{ backgroundColor: color, WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
+        className="relative flex size-40 touch-none select-none flex-col items-center justify-center rounded-full text-white shadow-xl transition active:scale-95 disabled:opacity-60"
+        style={{ backgroundColor: color, boxShadow: `0 18px 40px -14px ${color}b3, 0 0 0 8px ${color}1a`, WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
         aria-label={`${label}. ${hint}`}
       >
         {/* fills up while holding */}
@@ -308,10 +318,20 @@ function PressButton({
             style={{ transition: holding ? `stroke-dashoffset ${LONG_PRESS_MS}ms linear` : "none" }}
           />
         </svg>
-        <span className="text-4xl">{icon}</span>
-        <span className="mt-2 text-2xl font-bold">{label}</span>
+        <span className="text-3xl leading-none">{icon}</span>
+        <span className="mt-2 font-display text-lg font-semibold">{label}</span>
       </button>
-      <p className="text-sm text-gray-500">{holding ? "ממשיכים להחזיק… מסיים משמרת" : hint}</p>
+      <p
+        className={`flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold transition-colors ${
+          holding ? "bg-red-50 text-red-600" : "bg-ink/[0.06] text-ink"
+        }`}
+        aria-live="polite"
+      >
+        <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4.2 15a1.6 1.6 0 0 1 2.6-1.8L9 15" />
+        </svg>
+        {holding ? "ממשיכים להחזיק… מסיים משמרת" : hint}
+      </p>
     </div>
   );
 }

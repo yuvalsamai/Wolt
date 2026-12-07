@@ -5,9 +5,9 @@ export const metadata = { title: "הוספת משמרת" };
 
 export default function NewShiftPage() {
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-6">
-      <h1 className="mb-4 text-2xl font-bold">משמרת ידנית</h1>
-      <Suspense fallback={<p className="py-20 text-center text-gray-400">טוען…</p>}>
+    <main className="mx-auto w-full max-w-md px-4 pb-6 pt-7">
+      <h1 className="mb-4 px-1 font-display text-2xl font-semibold">משמרת שכבר עשיתם</h1>
+      <Suspense fallback={<p className="py-20 text-center text-ink-3">טוען…</p>}>
         <ManualShift />
       </Suspense>
     </main>

@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import ShiftClock from "@/components/shift/ShiftClock";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -8,43 +9,22 @@ export default async function HomePage() {
   const firstName = (meta.full_name ?? meta.name ?? "").split(" ")[0];
 
   return (
-    <main className="space-y-5 px-5 pt-8">
-      <header>
-        <p className="text-gray-500">שלום{firstName ? ` ${firstName}` : ""} 👋</p>
-        <h1 className="text-2xl font-bold">מה עושים היום?</h1>
-      </header>
-
-      <Link
-        href="/shift?start=1"
-        className="block rounded-3xl bg-brand p-6 text-white shadow-lg active:bg-brand-dark"
-      >
-        <p className="text-sm opacity-90">משמרת</p>
-        <p className="mt-1 text-2xl font-bold">התחלת משמרת ▸</p>
-        <p className="mt-2 text-sm opacity-90">כניסה/יציאה כמו שעון, או הזנה ידנית אחר כך</p>
-      </Link>
-
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="היום" value="—" />
-        <Stat label="השבוע" value="—" />
-        <Stat label="₪ לק״מ" value="—" />
-      </div>
-
-      <Link
-        href="/stats"
-        className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm"
-      >
-        <span className="font-medium">📊 לכל הסטטיסטיקה</span>
-        <span className="text-gray-400">‹</span>
-      </Link>
+    <main className="mx-auto w-full max-w-md px-4 pb-6 pt-7">
+      <p className="px-1 text-sm text-ink-3">
+        {greeting()}
+        {firstName ? `, ${firstName}` : ""}
+      </p>
+      <Suspense fallback={<p className="py-20 text-center text-ink-3">טוען…</p>}>
+        <ShiftClock />
+      </Suspense>
     </main>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-white p-3 text-center shadow-sm">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="mt-1 text-lg font-bold">{value}</p>
-    </div>
-  );
+function greeting() {
+  const h = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Jerusalem" }));
+  if (h >= 5 && h < 12) return "בוקר טוב";
+  if (h >= 12 && h < 17) return "צהריים טובים";
+  if (h >= 17 && h < 22) return "ערב טוב";
+  return "לילה טוב";
 }

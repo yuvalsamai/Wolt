@@ -1,21 +1,76 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Cool "asphalt" paper, deep ink, Wolt sky blue for actions,
+ * one green that only ever means money.
+ */
 @theme {
   --color-brand: #009de0;
   --color-brand-dark: #0079ad;
-  --font-sans: var(--font-heebo), system-ui, sans-serif;
+  --color-paper: #eef1f4;
+  --color-ink: #0e1a24;
+  --color-ink-2: #4a5866;
+  --color-ink-3: #8794a1;
+  --color-line: #dde3e9;
+  --color-money: #0c8f5f;
+  --color-money-soft: #e3f4ec;
+  --color-pause: #e08a00;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-display: var(--font-rubik), var(--font-plex), system-ui, sans-serif;
 }
 
 html,
 body {
-  background: #f4f6f8;
-  color: #111827;
+  background: var(--color-paper);
+  color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
 }
 
 /* Room for the iPhone home bar under the bottom nav */
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold tracking-wide text-ink-3;
+  }
+  .field-label {
+    @apply text-[11px] font-medium text-ink-2;
+  }
+  .input {
+    @apply h-11 w-full rounded-xl border border-line bg-white px-3 text-[15px] text-ink placeholder:text-ink-3/70
+      focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15;
+  }
+  .num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-primary {
+    @apply flex h-12 items-center justify-center rounded-xl bg-ink px-5 text-[15px] font-semibold text-white
+      transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply flex h-12 items-center justify-center rounded-xl border border-line bg-white px-5 text-[15px] font-medium text-ink-2
+      transition active:scale-[0.98];
+  }
+  .segmented {
+    @apply flex rounded-xl bg-ink/[0.06] p-0.5;
+  }
+  .segmented > button {
+    @apply flex-1 rounded-[10px] py-1.5 text-sm font-medium text-ink-2 transition;
+  }
+  .segmented > button[aria-pressed="true"] {
+    @apply bg-white text-ink shadow-sm;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 /* ---- Add-to-home-screen guide animations ---- */

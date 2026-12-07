@@ -4,7 +4,13 @@ import { useRef, useState } from "react";
 import type { ScreenshotData } from "@/lib/screenshot-ocr";
 
 /** Button on an app card: pick a screenshot, read it on the phone itself, hand the numbers back. */
-export default function ScreenshotFill({ onData }: { onData: (d: ScreenshotData) => void }) {
+export default function ScreenshotFill({
+  onData,
+  onError,
+}: {
+  onData: (d: ScreenshotData) => void;
+  onError?: (message: string) => void; // shown by the parent; falls back to a line under the button
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +27,9 @@ export default function ScreenshotFill({ onData }: { onData: (d: ScreenshotData)
       }
       onData(d);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "קריאת התמונה נכשלה, נסו שוב");
+      const m = e instanceof Error && e.message ? e.message : "קריאת התמונה נכשלה, נסו שוב";
+      if (onError) onError(m);
+      else setError(m);
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -29,17 +37,31 @@ export default function ScreenshotFill({ onData }: { onData: (d: ScreenshotData)
   }
 
   return (
-    <div className="mb-2">
+    <>
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
       <button
         type="button"
         disabled={busy}
         onClick={() => input.current?.click()}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-sky-400 bg-sky-50 py-2.5 text-sm font-semibold text-sky-800 active:scale-[0.98] disabled:opacity-60"
+        aria-label="מילוי מצילום מסך"
+        className="flex h-7 items-center gap-1 rounded-full bg-brand/10 px-2.5 text-xs font-medium text-brand-dark transition active:scale-95 disabled:opacity-70"
       >
-        {busy ? "קורא את הצילום… (בפעם הראשונה זה לוקח כמה שניות)" : "📷 מילוי מצילום מסך"}
+        {busy ? (
+          <>
+            <span className="size-3 animate-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden />
+            קורא…
+          </>
+        ) : (
+          <>
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
+              <circle cx="12" cy="13" r="3.2" />
+            </svg>
+            מצילום מסך
+          </>
+        )}
       </button>
-      {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
-    </div>
+      {error && <p className="basis-full text-xs text-red-700">{error}</p>}
+    </>
   );
 }
