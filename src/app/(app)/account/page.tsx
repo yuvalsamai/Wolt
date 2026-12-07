@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "./sign-out-button";
+import { InstallButton } from "./install-button";
 
 export default async function AccountPage() {
   const supabase = await createClient();
@@ -21,6 +22,8 @@ export default async function AccountPage() {
         <p className="font-medium">אפליקציות משלוחים</p>
         <p className="mt-1 text-sm text-gray-500">Wolt, תן ביס, משלוחה ועוד. בקרוב.</p>
       </section>
+
+      <InstallButton />
 
       <SignOutButton />
     </main>
