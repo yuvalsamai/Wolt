@@ -6,6 +6,7 @@ import type { DeliveryApp, Shift } from "@/lib/shift-types";
 import { endShift, getActiveShift, listApps, saveShift, startShift } from "@/lib/shifts";
 import { formatDuration } from "@/lib/stats";
 import ShiftForm from "./ShiftForm";
+import { errorMessage } from "@/lib/errors";
 
 type Mode = "loading" | "idle" | "running" | "finishing" | "saved";
 
@@ -169,5 +170,5 @@ export default function ShiftClock() {
 }
 
 function msg(e: unknown) {
-  return e instanceof Error ? e.message : "משהו השתבש, נסה שוב";
+  return errorMessage(e);
 }

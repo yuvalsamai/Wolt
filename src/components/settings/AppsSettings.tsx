@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { DeliveryApp } from "@/lib/shift-types";
 import { addApp, listAllApps, setAppActive } from "@/lib/shifts";
+import { errorMessage } from "@/lib/errors";
 
 const COLORS = ["#16A34A", "#DC2626", "#CA8A04", "#DB2777", "#4F46E5", "#0D9488"];
 
@@ -16,7 +17,7 @@ export default function AppsSettings() {
   useEffect(() => {
     listAllApps()
       .then(setApps)
-      .catch((e) => setError(e instanceof Error ? e.message : "טעינה נכשלה"));
+      .catch((e) => setError(errorMessage(e, "טעינה נכשלה")));
   }, []);
 
   const activeCount = apps?.filter((a) => !a.archived).length ?? 0;
@@ -33,7 +34,7 @@ export default function AppsSettings() {
       await setAppActive(app.id, next);
     } catch (e) {
       setApps((list) => list?.map((a) => (a.id === app.id ? app : a)) ?? null);
-      setError(e instanceof Error ? e.message : "שמירה נכשלה");
+      setError(errorMessage(e, "שמירה נכשלה"));
     }
   }
 
@@ -48,7 +49,7 @@ export default function AppsSettings() {
       setApps((list) => [...(list ?? []), app]);
       setName("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "הוספה נכשלה");
+      setError(errorMessage(err, "הוספה נכשלה"));
     } finally {
       setBusy(false);
     }
