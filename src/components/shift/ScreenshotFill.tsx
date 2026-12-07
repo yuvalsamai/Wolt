@@ -23,7 +23,7 @@ export default function ScreenshotFill({
       const { readScreenshot } = await import("@/lib/screenshot-ocr"); // load the OCR engine only when needed
       const d = await readScreenshot(file);
       if (d.deliveries == null && d.total == null && d.earnings == null && d.km == null) {
-        throw new Error("לא מצאנו נתונים בצילום. צלמו את מסך \"הנתונים שלך\" בוולט ונסו שוב");
+        throw new Error("לא מצאנו נתונים בצילום. צלמו את מסך סיכום ההכנסות (וולט או תן ביס) ונסו שוב");
       }
       onData(d);
     } catch (e) {
