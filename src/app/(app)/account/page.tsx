@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import AppsSettings from "@/components/settings/AppsSettings";
 import { SignOutButton } from "./sign-out-button";
+import { VehicleSettings } from "@/components/settings/VehicleSettings";
 import { InstallButton } from "./install-button";
 
 export default async function AccountPage() {
@@ -20,6 +21,8 @@ export default async function AccountPage() {
       </section>
 
       <AppsSettings />
+
+      <VehicleSettings />
 
       <InstallButton />
 
