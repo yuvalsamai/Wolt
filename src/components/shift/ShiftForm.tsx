@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { AppEntry, DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types";
 import { errorMessage } from "@/lib/errors";
-import type { ScreenshotData } from "@/lib/screenshot-schema";
+import type { ScreenshotData } from "@/lib/screenshot-ocr";
 import ScreenshotFill from "./ScreenshotFill";
 
 type Props = {
@@ -72,11 +72,10 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
               deliveries: s(d.deliveries) ?? e.deliveries,
               earnings: s(earnings) ?? e.earnings,
               tips_card: s(tips) ?? e.tips_card,
-              tips_cash: s(d.cash_tips) ?? e.tips_cash,
             },
       ),
     );
-    const notes = ["מולא מצילום המסך. בדקו שהמספרים נכונים לפני השמירה."];
+    const notes = ["מולא מצילום המסך. בדקו שהמספרים נכונים לפני השמירה, הקריאה לא תמיד מדויקת."];
     if (d.km != null && d.km > 0) {
       if (!km) setKm(String(d.km));
       else if (parseNum(km) !== d.km) notes.push(`בצילום ${d.km} ק״מ, אבל כבר רשום ${km} ק״מ ולא שינינו.`);
