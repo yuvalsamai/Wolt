@@ -79,6 +79,9 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
     if (d.km != null && d.km > 0) {
       if (!km) setKm(String(d.km));
       else if (parseNum(km) !== d.km) notes.push(`בצילום ${d.km} ק״מ, אבל כבר רשום ${km} ק״מ ולא שינינו.`);
+    } else {
+      // e.g. תן ביס: its earnings screen has no distance
+      notes.push("בצילום הזה לא רשומים קילומטרים. הזינו את הק״מ של המשמרת ידנית.");
     }
     if (d.date_from && d.date_to && d.date_from !== d.date_to) {
       notes.push("שימו לב: הצילום מסכם כמה ימים, לא משמרת אחת.");
