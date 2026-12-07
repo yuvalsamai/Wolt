@@ -1,98 +1,141 @@
 "use client";
 
 // Data access for shifts and apps. All Supabase table/column names live here.
-// When Supabase env vars are missing (local dev / preview), data is kept in
-// localStorage so the screens can still be tried out.
+// When Supabase env vars are missing (local dev), data is kept in localStorage
+// so the screens can still be tried out.
 
 import { createClient } from "@/lib/supabase/client";
-import type { DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types";
-
-const SHIFTS = "shifts";
-const APPS = "apps";
+import type { AppEntry, DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types";
 
 const useDemo = !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-// Used when the user has no apps yet (and in demo mode).
-export const DEFAULT_APPS: DeliveryApp[] = [
-  { id: "wolt", name: "Wolt", color: "#009de0" },
-  { id: "tenbis", name: "תן ביס", color: "#f57c00" },
-  { id: "mishloha", name: "משלוחה", color: "#7b1fa2" },
-];
+const SHIFT_SELECT =
+  "id, started_at, ended_at, km, notes, app_id, deliveries, earnings, tips_card, tips_cash, " +
+  "shift_apps(app_id, deliveries, earnings, tips_card, tips_cash)";
 
-const SHIFT_COLS =
-  "id, app_id, started_at, ended_at, km, deliveries, earnings, tips_card, tips_cash, notes";
+type ShiftRow = {
+  id: string;
+  started_at: string;
+  ended_at: string | null;
+  km: number | string | null;
+  notes: string | null;
+  // legacy single-app columns (shifts saved before shift_apps existed)
+  app_id: string | null;
+  deliveries: number | null;
+  earnings: number | string | null;
+  tips_card: number | string | null;
+  tips_cash: number | string | null;
+  shift_apps: AppEntry[] | null;
+};
+
+const n = (v: unknown) => Number(v) || 0;
+
+function fromRow(r: ShiftRow): Shift {
+  let entries = (r.shift_apps ?? []).map((e) => ({
+    app_id: e.app_id,
+    deliveries: n(e.deliveries),
+    earnings: n(e.earnings),
+    tips_card: n(e.tips_card),
+    tips_cash: n(e.tips_cash),
+  }));
+  const legacy = n(r.earnings) + n(r.tips_card) + n(r.tips_cash) + n(r.deliveries);
+  if (!entries.length && r.app_id && legacy > 0) {
+    entries = [
+      { app_id: r.app_id, deliveries: n(r.deliveries), earnings: n(r.earnings), tips_card: n(r.tips_card), tips_cash: n(r.tips_cash) },
+    ];
+  }
+  return { id: r.id, started_at: r.started_at, ended_at: r.ended_at, km: n(r.km), notes: r.notes, entries };
+}
+
+const hasValue = (e: AppEntry) => e.deliveries + e.earnings + e.tips_card + e.tips_cash > 0;
 
 // ---------- demo (localStorage) ----------
-const LS_KEY = "wolt-tracker-demo-shifts";
-function demoRead(): Shift[] {
-  if (typeof window === "undefined") return [];
+const LS_SHIFTS = "wolt-tracker-demo-shifts-v2";
+const LS_APPS = "wolt-tracker-demo-apps";
+const DEMO_APPS: DeliveryApp[] = [
+  { id: "wolt", name: "Wolt", color: "#00C2E8", archived: false },
+  { id: "tenbis", name: "תן ביס", color: "#F57C00", archived: false },
+  { id: "mishloha", name: "משלוחה", color: "#7B1FA2", archived: false },
+];
+function lsRead<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
   try {
-    return JSON.parse(localStorage.getItem(LS_KEY) || "[]");
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
-function demoWrite(rows: Shift[]) {
-  localStorage.setItem(LS_KEY, JSON.stringify(rows));
-}
-// Numeric columns are NOT NULL DEFAULT 0 in the DB: never send null for them.
-const NUM_COLS = ["km", "deliveries", "earnings", "tips_card", "tips_cash"] as const;
-function clean<T extends Partial<ShiftInput>>(row: T): T {
-  const out = { ...row };
-  for (const k of NUM_COLS) if (k in out && out[k] == null) (out as Record<string, unknown>)[k] = 0;
-  return out;
-}
+const lsWrite = (key: string, v: unknown) => localStorage.setItem(key, JSON.stringify(v));
+const demoShifts = () => lsRead<Shift[]>(LS_SHIFTS, []);
 
-function uid() {
-  return crypto.randomUUID();
-}
-
-// ---------- API ----------
-export async function listApps(): Promise<DeliveryApp[]> {
-  if (useDemo) return DEFAULT_APPS;
-  const sb = createClient();
-  const { data, error } = await sb
-    .from(APPS)
-    .select("id, name, color")
-    .eq("archived", false)
+// ---------- apps ----------
+/** All the user's apps, including ones they turned off (archived). */
+export async function listAllApps(): Promise<DeliveryApp[]> {
+  if (useDemo) return lsRead(LS_APPS, DEMO_APPS);
+  const { data, error } = await createClient()
+    .from("apps")
+    .select("id, name, color, archived")
     .order("is_default", { ascending: false })
     .order("created_at");
   if (error) throw error;
-  // Wolt / תן ביס / משלוחה are seeded per user by a DB trigger.
   return (data as DeliveryApp[]) ?? [];
 }
 
+/** Apps the user works with (chosen in the account page). */
+export async function listApps(): Promise<DeliveryApp[]> {
+  return (await listAllApps()).filter((a) => !a.archived);
+}
+
+export async function setAppActive(id: string, active: boolean): Promise<void> {
+  if (useDemo) {
+    lsWrite(LS_APPS, (await listAllApps()).map((a) => (a.id === id ? { ...a, archived: !active } : a)));
+    return;
+  }
+  const { error } = await createClient().from("apps").update({ archived: !active }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function addApp(name: string, color: string): Promise<DeliveryApp> {
+  if (useDemo) {
+    const app = { id: crypto.randomUUID(), name, color, archived: false };
+    lsWrite(LS_APPS, [...(await listAllApps()), app]);
+    return app;
+  }
+  const { data, error } = await createClient()
+    .from("apps")
+    .insert({ name, color })
+    .select("id, name, color, archived")
+    .single();
+  if (error) {
+    if (error.code === "23505") throw new Error("כבר יש אפליקציה בשם הזה");
+    throw error;
+  }
+  return data as DeliveryApp;
+}
+
+// ---------- shifts ----------
 export async function getActiveShift(): Promise<Shift | null> {
-  if (useDemo) return demoRead().find((s) => !s.ended_at) ?? null;
-  const sb = createClient();
-  const { data, error } = await sb
-    .from(SHIFTS)
-    .select(SHIFT_COLS)
+  if (useDemo) return demoShifts().find((s) => !s.ended_at) ?? null;
+  const { data, error } = await createClient()
+    .from("shifts")
+    .select(SHIFT_SELECT)
     .is("ended_at", null)
     .order("started_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  return (data as Shift) ?? null;
+  return data ? fromRow(data as unknown as ShiftRow) : null;
 }
 
-export async function startShift(appId: string | null): Promise<Shift> {
+export async function startShift(): Promise<Shift> {
   const started_at = new Date().toISOString();
   if (useDemo) {
-    const s: Shift = {
-      id: uid(), app_id: appId, started_at, ended_at: null,
-      km: 0, deliveries: 0, earnings: 0, tips_card: 0, tips_cash: 0, notes: null,
-    };
-    demoWrite([...demoRead(), s]);
+    const s: Shift = { id: crypto.randomUUID(), started_at, ended_at: null, km: 0, notes: null, entries: [] };
+    lsWrite(LS_SHIFTS, [...demoShifts(), s]);
     return s;
   }
-  const sb = createClient();
-  // Numeric columns default to 0 in the DB, so only send what we know.
-  const { data, error } = await sb
-    .from(SHIFTS)
-    .insert({ app_id: appId, started_at })
-    .select(SHIFT_COLS)
-    .single();
+  const { data, error } = await createClient().from("shifts").insert({ started_at }).select(SHIFT_SELECT).single();
   if (error) {
     // 23505 = an active shift already exists (one per user). Return it.
     if (error.code === "23505") {
@@ -101,72 +144,84 @@ export async function startShift(appId: string | null): Promise<Shift> {
     }
     throw error;
   }
-  return data as Shift;
+  return fromRow(data as unknown as ShiftRow);
 }
 
+/** Stop the clock now. The money is filled in afterwards with saveShift. */
 export async function endShift(id: string): Promise<Shift> {
-  return updateShift(id, { ended_at: new Date().toISOString() });
-}
-
-export async function updateShift(id: string, patch: Partial<ShiftInput>): Promise<Shift> {
-  patch = clean(patch);
+  const ended_at = new Date().toISOString();
   if (useDemo) {
-    const rows = demoRead().map((s) => (s.id === id ? { ...s, ...patch } : s));
-    demoWrite(rows);
+    const rows = demoShifts().map((s) => (s.id === id ? { ...s, ended_at } : s));
+    lsWrite(LS_SHIFTS, rows);
     return rows.find((s) => s.id === id)!;
   }
-  const sb = createClient();
-  const { data, error } = await sb.from(SHIFTS).update(patch).eq("id", id).select(SHIFT_COLS).single();
+  const { data, error } = await createClient()
+    .from("shifts")
+    .update({ ended_at })
+    .eq("id", id)
+    .select(SHIFT_SELECT)
+    .single();
   if (error) throw error;
-  return data as Shift;
+  return fromRow(data as unknown as ShiftRow);
 }
 
-export async function createShift(row: ShiftInput): Promise<Shift> {
-  row = clean(row);
+/** Create (id = null) or update a finished shift, replacing its per-app entries. */
+export async function saveShift(id: string | null, input: ShiftInput): Promise<void> {
+  const entries = input.entries.filter(hasValue);
   if (useDemo) {
-    const s = { ...row, id: uid() };
-    demoWrite([...demoRead(), s]);
-    return s;
+    const s: Shift = { ...input, entries, id: id ?? crypto.randomUUID() };
+    lsWrite(LS_SHIFTS, id ? demoShifts().map((x) => (x.id === id ? s : x)) : [...demoShifts(), s]);
+    return;
   }
   const sb = createClient();
-  const { data, error } = await sb.from(SHIFTS).insert(row).select(SHIFT_COLS).single();
-  if (error) throw error;
-  return data as Shift;
+  const shiftCols = { started_at: input.started_at, ended_at: input.ended_at, km: input.km, notes: input.notes };
+  let shiftId = id;
+  if (shiftId) {
+    const { error } = await sb.from("shifts").update(shiftCols).eq("id", shiftId);
+    if (error) throw error;
+    const del = await sb.from("shift_apps").delete().eq("shift_id", shiftId);
+    if (del.error) throw del.error;
+  } else {
+    const { data, error } = await sb.from("shifts").insert(shiftCols).select("id").single();
+    if (error) throw error;
+    shiftId = (data as { id: string }).id;
+  }
+  if (entries.length) {
+    const { error } = await sb.from("shift_apps").insert(entries.map((e) => ({ ...e, shift_id: shiftId })));
+    if (error) throw error;
+  }
 }
 
 export async function deleteShift(id: string): Promise<void> {
   if (useDemo) {
-    demoWrite(demoRead().filter((s) => s.id !== id));
+    lsWrite(LS_SHIFTS, demoShifts().filter((s) => s.id !== id));
     return;
   }
-  const sb = createClient();
-  const { error } = await sb.from(SHIFTS).delete().eq("id", id);
+  const { error } = await createClient().from("shifts").delete().eq("id", id);
   if (error) throw error;
 }
 
 export async function getShift(id: string): Promise<Shift | null> {
-  if (useDemo) return demoRead().find((s) => s.id === id) ?? null;
-  const sb = createClient();
-  const { data, error } = await sb.from(SHIFTS).select(SHIFT_COLS).eq("id", id).maybeSingle();
+  if (useDemo) return demoShifts().find((s) => s.id === id) ?? null;
+  const { data, error } = await createClient().from("shifts").select(SHIFT_SELECT).eq("id", id).maybeSingle();
   if (error) throw error;
-  return (data as Shift) ?? null;
+  return data ? fromRow(data as unknown as ShiftRow) : null;
 }
 
-/** Finished shifts that started in [from, to). */
+/** Finished shifts that started in [from, to), newest first. */
 export async function listShifts(from: Date, to: Date): Promise<Shift[]> {
   if (useDemo) {
-    return demoRead()
+    return demoShifts()
       .filter((s) => s.ended_at && s.started_at >= from.toISOString() && s.started_at < to.toISOString())
       .sort((a, b) => b.started_at.localeCompare(a.started_at));
   }
-  const sb = createClient();
-  const { data, error } = await sb
-    .from(SHIFTS)
-    .select(SHIFT_COLS)
+  const { data, error } = await createClient()
+    .from("shifts")
+    .select(SHIFT_SELECT)
     .not("ended_at", "is", null)
     .gte("started_at", from.toISOString())
     .lt("started_at", to.toISOString())
     .order("started_at", { ascending: false });
   if (error) throw error;
-  return (data as Shift[]) ?? [];
+  return ((data as unknown as ShiftRow[]) ?? []).map(fromRow);
 }

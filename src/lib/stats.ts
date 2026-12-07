@@ -1,6 +1,6 @@
 // Pure helpers for income statistics. No Supabase here, so it is easy to test.
 
-import type { DeliveryApp, Shift } from "@/lib/shift-types";
+import type { AppEntry, DeliveryApp, Shift } from "@/lib/shift-types";
 
 export type Period = "day" | "week" | "month";
 
@@ -18,30 +18,33 @@ export type Totals = {
   perDelivery: number | null;
 };
 
-const n = (v: number | null | undefined) => (typeof v === "number" && isFinite(v) ? v : Number(v) || 0);
-
 export function shiftHours(s: Shift): number {
   if (!s.ended_at) return 0;
   return Math.max(0, (new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) / 3_600_000);
 }
 
+const entryIncome = (e: AppEntry) => e.earnings + e.tips_card + e.tips_cash;
+
 export function shiftIncome(s: Shift): number {
-  return n(s.earnings) + n(s.tips_card) + n(s.tips_cash);
+  return s.entries.reduce((a, e) => a + entryIncome(e), 0);
+}
+
+export function shiftDeliveries(s: Shift): number {
+  return s.entries.reduce((a, e) => a + e.deliveries, 0);
 }
 
 export function totals(shifts: Shift[]): Totals {
-  const t = shifts.reduce(
-    (a, s) => {
-      a.hours += shiftHours(s);
-      a.km += n(s.km);
-      a.deliveries += n(s.deliveries);
-      a.earnings += n(s.earnings);
-      a.tipsCard += n(s.tips_card);
-      a.tipsCash += n(s.tips_cash);
-      return a;
-    },
-    { hours: 0, km: 0, deliveries: 0, earnings: 0, tipsCard: 0, tipsCash: 0 },
-  );
+  const t = { hours: 0, km: 0, deliveries: 0, earnings: 0, tipsCard: 0, tipsCash: 0 };
+  for (const s of shifts) {
+    t.hours += shiftHours(s);
+    t.km += s.km;
+    for (const e of s.entries) {
+      t.deliveries += e.deliveries;
+      t.earnings += e.earnings;
+      t.tipsCard += e.tips_card;
+      t.tipsCash += e.tips_cash;
+    }
+  }
   const income = t.earnings + t.tipsCard + t.tipsCash;
   return {
     ...t,
@@ -84,21 +87,37 @@ export function periodLabel(from: Date, p: Period): string {
   return `${f(from)} – ${f(to)}`;
 }
 
-export type AppBreakdown = { app: DeliveryApp; totals: Totals };
+export type AppBreakdown = {
+  app: DeliveryApp;
+  shifts: number;
+  deliveries: number;
+  earnings: number;
+  tips: number;
+  income: number;
+  perDelivery: number | null;
+  share: number; // 0..1 of all income in the period
+};
 
+/** Income per app. Hours and km belong to the whole shift, so they are not split per app. */
 export function byApp(shifts: Shift[], apps: DeliveryApp[]): AppBreakdown[] {
-  const unknown: DeliveryApp = { id: "__none", name: "ללא אפליקציה", color: "#9ca3af" };
-  const groups = new Map<string, Shift[]>();
+  const map = new Map<string, AppBreakdown>();
+  let all = 0;
   for (const s of shifts) {
-    const k = s.app_id ?? unknown.id;
-    groups.set(k, [...(groups.get(k) ?? []), s]);
+    for (const e of s.entries) {
+      const app = apps.find((a) => a.id === e.app_id) ?? { id: e.app_id, name: "אפליקציה", color: "#9ca3af" };
+      const b = map.get(e.app_id) ?? { app, shifts: 0, deliveries: 0, earnings: 0, tips: 0, income: 0, perDelivery: null, share: 0 };
+      b.shifts += 1;
+      b.deliveries += e.deliveries;
+      b.earnings += e.earnings;
+      b.tips += e.tips_card + e.tips_cash;
+      b.income += entryIncome(e);
+      all += entryIncome(e);
+      map.set(e.app_id, b);
+    }
   }
-  return [...groups.entries()]
-    .map(([id, list]) => ({
-      app: apps.find((a) => a.id === id) ?? { ...unknown, id },
-      totals: totals(list),
-    }))
-    .sort((a, b) => b.totals.income - a.totals.income);
+  return [...map.values()]
+    .map((b) => ({ ...b, perDelivery: b.deliveries > 0 ? b.income / b.deliveries : null, share: all > 0 ? b.income / all : 0 }))
+    .sort((a, b) => b.income - a.income);
 }
 
 /** Income per day inside [from, to), for the bar chart (week/month views). */

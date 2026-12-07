@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { DeliveryApp, Shift } from "@/lib/shift-types";
-import { listApps, listShifts } from "@/lib/shifts";
+import { listAllApps, listShifts } from "@/lib/shifts";
 import {
   byApp,
   dailyIncome,
@@ -12,6 +12,7 @@ import {
   type Period,
   periodLabel,
   periodRange,
+  shiftDeliveries,
   shiftHours,
   shiftIncome,
   shiftPeriod,
@@ -29,7 +30,6 @@ export default function StatsView() {
   const [period, setPeriod] = useState<Period>("week");
   // Set on the client only (avoids reading the clock during prerender).
   const [anchor, setAnchor] = useState<Date | null>(null);
-  const [appFilter, setAppFilter] = useState<string>("all");
   const [apps, setApps] = useState<DeliveryApp[]>([]);
   const [loaded, setLoaded] = useState<{ key: string; rows: Shift[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export default function StatsView() {
     // Reading the clock once on mount is intentional (not during prerender).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnchor(new Date());
-    listApps().then(setApps).catch(() => {});
+    listAllApps().then(setApps).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -57,12 +57,9 @@ export default function StatsView() {
   // null while the current period is still loading
   const shifts = loaded && from && loaded.key === from.toISOString() ? loaded.rows : null;
 
-  const visible = useMemo(
-    () => (shifts ?? []).filter((s) => appFilter === "all" || s.app_id === appFilter),
-    [shifts, appFilter],
-  );
+  const visible = useMemo(() => shifts ?? [], [shifts]);
   const t = totals(visible);
-  const breakdown = byApp(shifts ?? [], apps);
+  const breakdown = byApp(visible, apps);
   if (!from || !to) return <p className="py-16 text-center text-gray-400">טוען…</p>;
   const isCurrent = to > new Date();
 
@@ -99,26 +96,14 @@ export default function StatsView() {
         </button>
       </div>
 
-      {apps.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
-          <Chip active={appFilter === "all"} onClick={() => setAppFilter("all")}>
-            כל האפליקציות
-          </Chip>
-          {apps.map((a) => (
-            <Chip key={a.id} active={appFilter === a.id} onClick={() => setAppFilter(a.id)} dot={a.color}>
-              {a.name}
-            </Chip>
-          ))}
-        </div>
-      )}
-
       {error && <p className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
       {shifts === null ? (
         <p className="py-16 text-center text-gray-400">טוען…</p>
       ) : visible.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 py-12 text-center text-gray-500">
-          <p>אין משמרות בתקופה הזאת</p>
+          <p className="text-lg">עדיין מחכים למשמרת הראשונה שלכם, סעו בזהירות (:</p>
+          <p className="mt-1 text-sm">כשתסיימו משמרת, הנתונים יופיעו כאן.</p>
           <Link href="/shift/new" className="mt-2 inline-block text-sky-700 underline">
             הוספת משמרת
           </Link>
@@ -154,27 +139,26 @@ export default function StatsView() {
             </div>
           )}
 
-          {appFilter === "all" && breakdown.length > 1 && (
+          {breakdown.length > 0 && (
             <div className="rounded-2xl border border-gray-200 p-4">
               <h2 className="mb-3 text-sm font-semibold text-gray-500">לפי אפליקציה</h2>
               <div className="flex flex-col gap-3">
-                {breakdown.map(({ app, totals: at }) => (
-                  <div key={app.id}>
+                {breakdown.map((b) => (
+                  <div key={b.app.id}>
                     <div className="mb-1 flex items-baseline justify-between">
                       <span className="flex items-center gap-2 font-medium">
-                        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: app.color ?? "#9ca3af" }} />
-                        {app.name}
+                        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: b.app.color ?? "#9ca3af" }} />
+                        {b.app.name}
                       </span>
-                      <span className="font-bold tabular-nums">{ils(at.income)}</span>
+                      <span className="font-bold tabular-nums">
+                        {ils(b.income)} <span className="text-xs font-normal text-gray-500">({Math.round(b.share * 100)}%)</span>
+                      </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${(at.income / Math.max(1, breakdown[0].totals.income)) * 100}%`, backgroundColor: app.color ?? "#9ca3af" }}
-                      />
+                      <div className="h-full rounded-full" style={{ width: `${b.share * 100}%`, backgroundColor: b.app.color ?? "#9ca3af" }} />
                     </div>
                     <p className="mt-1 text-xs text-gray-500">
-                      {ils(at.perHour)} לשעה · {ils(at.perKm, 1)} לק״מ · {at.shifts} משמרות
+                      {num(b.deliveries)} משלוחים · {ils(b.perDelivery, 1)} למשלוח · טיפים {ils(b.tips)} · {b.shifts} משמרות
                     </p>
                   </div>
                 ))}
@@ -186,19 +170,27 @@ export default function StatsView() {
             <h2 className="mb-2 text-sm font-semibold text-gray-500">משמרות</h2>
             <ul className="flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-200">
               {visible.map((s) => {
-                const app = apps.find((a) => a.id === s.app_id);
+                const names = s.entries.map((e) => apps.find((a) => a.id === e.app_id)?.name).filter(Boolean).join(" + ");
                 return (
                   <li key={s.id}>
                     <Link href={`/shift/new?id=${s.id}`} className="flex items-center justify-between px-4 py-3">
                       <span className="flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: app?.color ?? "#9ca3af" }} />
+                        <span className="flex -space-x-1 rtl:space-x-reverse">
+                          {s.entries.map((e) => (
+                            <span
+                              key={e.app_id}
+                              className="h-2.5 w-2.5 rounded-full ring-2 ring-white"
+                              style={{ backgroundColor: apps.find((a) => a.id === e.app_id)?.color ?? "#9ca3af" }}
+                            />
+                          ))}
+                        </span>
                         <span>
                           <span className="block text-sm font-medium">
-                            {new Date(s.started_at).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" })}{" "}
-                            · {app?.name ?? ""}
+                            {new Date(s.started_at).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" })}
+                            {names ? ` · ${names}` : ""}
                           </span>
                           <span className="block text-xs text-gray-500">
-                            {num(shiftHours(s), 1)} שעות · {num(Number(s.km) || 0, 1)} ק״מ · {s.deliveries ?? 0} משלוחים
+                            {num(shiftHours(s), 1)} שעות · {num(s.km, 1)} ק״מ · {shiftDeliveries(s)} משלוחים
                           </span>
                         </span>
                       </span>
@@ -230,19 +222,5 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="text-gray-700">{label}</span>
       <span className="font-semibold tabular-nums">{value}</span>
     </div>
-  );
-}
-
-function Chip({ active, onClick, dot, children }: { active: boolean; onClick: () => void; dot?: string | null; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${
-        active ? "border-gray-900 bg-gray-900 text-white" : "border-gray-200 bg-white text-gray-700"
-      }`}
-    >
-      {dot && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: dot }} />}
-      {children}
-    </button>
   );
 }
