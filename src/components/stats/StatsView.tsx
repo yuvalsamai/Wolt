@@ -14,12 +14,12 @@ import {
   periodRange,
   shiftDeliveries,
   shiftHours,
-  shiftIncome,
   shiftPeriod,
   totals,
 } from "@/lib/stats";
 import DailyBars from "./DailyBars";
 import { errorMessage } from "@/lib/errors";
+import { loadMoney, netMissingVehicle, shiftFuel, shiftValue, type Money } from "@/lib/prefs";
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: "day", label: "יום" },
@@ -34,6 +34,7 @@ export default function StatsView() {
   const [apps, setApps] = useState<DeliveryApp[]>([]);
   const [loaded, setLoaded] = useState<{ key: string; rows: Shift[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [money, setMoney] = useState<Money | null>(null);
 
   const [from, to] = useMemo(() => (anchor ? periodRange(anchor, period) : [null, null]), [anchor, period]);
 
@@ -42,6 +43,7 @@ export default function StatsView() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnchor(new Date());
     listAllApps().then(setApps).catch(() => {});
+    loadMoney().then(setMoney).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -61,6 +63,10 @@ export default function StatsView() {
   const visible = useMemo(() => shifts ?? [], [shifts]);
   const t = totals(visible);
   const breakdown = byApp(visible, apps);
+  const net = !!money?.net;
+  const fuel = money ? visible.reduce((a, s) => a + shiftFuel(s, money), 0) : 0;
+  const value = net ? t.income - fuel : t.income;
+  const per = (d: number) => (d > 0 ? value / d : null);
   if (!from || !to) return <p className="py-16 text-center text-ink-3">טוען…</p>;
   const isCurrent = to > new Date();
 
@@ -112,15 +118,20 @@ export default function StatsView() {
         <>
           {/* hero */}
           <div className="card p-4">
-            <p className="eyebrow">הכנסה</p>
-            <p className="num mt-1 text-[40px] font-semibold leading-none text-money">{ils(t.income)}</p>
+            <p className="eyebrow">{net ? "רווח נקי" : "הכנסה"}</p>
+            <p className="num mt-1 text-[40px] font-semibold leading-none text-money">{ils(value)}</p>
+            {net && (
+              <p className="num mt-1.5 text-xs text-ink-2">
+                הכנסה {ils(t.income)} · דלק {minus(fuel)}
+              </p>
+            )}
             <p className="mt-2 text-xs text-ink-2">
               {t.shifts} משמרות · {num(t.hours, 1)} שעות · {num(t.deliveries)} משלוחים · {num(t.km, 1)} ק״מ
             </p>
             <div className="mt-4 grid grid-cols-3 border-t border-line pt-3 [&>*+*]:border-s [&>*+*]:border-line">
-              <Tile label="לשעה" value={ils(t.perHour)} />
-              <Tile label="לק״מ" value={ils(t.perKm, 1)} />
-              <Tile label="למשלוח" value={ils(t.perDelivery, 1)} />
+              <Tile label="לשעה" value={ils(per(t.hours))} />
+              <Tile label="לק״מ" value={ils(per(t.km), 1)} />
+              <Tile label="למשלוח" value={ils(per(t.deliveries), 1)} />
             </div>
           </div>
 
@@ -129,6 +140,20 @@ export default function StatsView() {
             <Row label="תשלום מהאפליקציה" value={ils(t.earnings)} />
             <Row label="טיפים באשראי" value={ils(t.tipsCard)} />
             <Row label="טיפים במזומן" value={ils(t.tipsCash)} />
+            {net && (
+              <>
+                <Row label="עלות דלק" value={minus(fuel)} />
+                <div className="mt-1 flex justify-between border-t border-line pt-2 text-sm font-semibold">
+                  <span>רווח נקי</span>
+                  <span className="num text-money">{ils(value)}</span>
+                </div>
+                {netMissingVehicle(money) && (
+                  <p className="mt-1 text-[11px] text-pause">
+                    כדי לחשב דלק, הגדירו צריכת דלק ב<Link href="/account" className="underline">חשבון</Link>.
+                  </p>
+                )}
+              </>
+            )}
           </div>
 
           {period !== "day" && (
@@ -193,7 +218,7 @@ export default function StatsView() {
                           </span>
                         </span>
                       </span>
-                      <span className="num shrink-0 font-semibold">{ils(shiftIncome(s))}</span>
+                      <span className="num shrink-0 font-semibold">{ils(shiftValue(s, money))}</span>
                     </Link>
                   </li>
                 );
@@ -223,3 +248,6 @@ function Row({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+/** "−₪36" that stays in this order inside Hebrew text. */
+const minus = (v: number) => `\u2066−${ils(v)}\u2069`;

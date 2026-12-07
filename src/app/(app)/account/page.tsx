@@ -3,6 +3,8 @@ import AppsSettings from "@/components/settings/AppsSettings";
 import { SignOutButton } from "./sign-out-button";
 import { VehicleSettings } from "@/components/settings/VehicleSettings";
 import { InstallButton } from "./install-button";
+import { ProfitGoalSettings } from "@/components/settings/ProfitGoalSettings";
+import { ExportExcel } from "@/components/settings/ExportExcel";
 
 export default async function AccountPage() {
   const supabase = await createClient();
@@ -23,6 +25,10 @@ export default async function AccountPage() {
       <AppsSettings />
 
       <VehicleSettings />
+
+      <ProfitGoalSettings />
+
+      <ExportExcel />
 
       <InstallButton />
 

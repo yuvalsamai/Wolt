@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import ShiftClock from "@/components/shift/ShiftClock";
+import GoalProgress from "@/components/shift/GoalProgress";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -14,6 +15,7 @@ export default async function HomePage() {
         {greeting()}
         {firstName ? `, ${firstName}` : ""}
       </p>
+      <GoalProgress />
       <Suspense fallback={<p className="py-20 text-center text-ink-3">טוען…</p>}>
         <ShiftClock />
       </Suspense>
