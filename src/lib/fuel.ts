@@ -82,3 +82,24 @@ export function fuelCost(km: number | null | undefined, s: VehicleSettings | nul
   const price = s.fuel_price_override ?? pricePerLiter;
   return Math.round((km / s.km_per_liter) * price * 100) / 100;
 }
+
+export type FuelPrice = { validFrom: string; price: number };
+
+/** All official prices, oldest first (to price each shift by its own date). */
+export async function listFuelPrices(): Promise<FuelPrice[]> {
+  if (useDemo) return [];
+  const { data, error } = await createClient()
+    .from("fuel_prices")
+    .select("valid_from, price_per_liter")
+    .order("valid_from", { ascending: true });
+  if (error || !data) return [];
+  return data.map((r) => ({ validFrom: r.valid_from as string, price: Number(r.price_per_liter) }));
+}
+
+/** Price that applied on a given day, from a list returned by listFuelPrices(). */
+export function priceOn(prices: FuelPrice[], on: Date): number {
+  const day = on.toISOString().slice(0, 10);
+  let p = FALLBACK_FUEL_PRICE;
+  for (const x of prices) if (x.validFrom <= day) p = x.price;
+  return p;
+}
