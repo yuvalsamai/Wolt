@@ -12,11 +12,11 @@ const plex = IBM_Plex_Sans_Hebrew({
 const rubik = Rubik({ subsets: ["hebrew", "latin"], weight: ["500", "600", "700"], variable: "--font-rubik" });
 
 export const metadata: Metadata = {
-  title: "מעקב שליח",
+  title: { default: "Earnet", template: "%s · Earnet" },
   description: "מעקב משמרות, משלוחים, טיפים והכנסות לשליחים",
-  appleWebApp: { capable: true, title: "מעקב שליח", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Earnet", statusBarStyle: "default" },
   icons: {
-    icon: "/icons/icon-192.png",
+    icon: "/icons/favicon.png",
     apple: "/icons/apple-touch-icon.png",
   },
 };

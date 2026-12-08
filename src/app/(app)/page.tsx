@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import ShiftClock from "@/components/shift/ShiftClock";
 import GoalProgress from "@/components/shift/GoalProgress";
+import { ClockSkeleton } from "@/components/skeleton";
+import { Logo } from "@/components/logo";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -11,12 +13,15 @@ export default async function HomePage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-6 pt-7">
-      <p className="px-1 text-sm text-ink-3">
-        {greeting()}
-        {firstName ? `, ${firstName}` : ""}
-      </p>
+      <header className="flex items-center justify-between px-1">
+        <p className="text-sm text-ink-3">
+          {greeting()}
+          {firstName ? `, ${firstName}` : ""}
+        </p>
+        <Logo size={36} priority />
+      </header>
       <GoalProgress />
-      <Suspense fallback={<p className="py-20 text-center text-ink-3">טוען…</p>}>
+      <Suspense fallback={<ClockSkeleton />}>
         <ShiftClock />
       </Suspense>
     </main>

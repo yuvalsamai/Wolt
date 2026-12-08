@@ -13,10 +13,16 @@ export default function GoalProgress() {
 
   useEffect(() => {
     (async () => {
-      const money = await loadMoney();
+      // Goal period is only known after the profile loads; fetch a range that covers
+      // day, week and month at the same time, so it's one round trip instead of two.
+      const now = new Date();
+      const ranges = (["day", "week", "month"] as const).map((p) => periodRange(now, p));
+      const from = new Date(Math.min(...ranges.map(([f]) => f.getTime())));
+      const to = new Date(Math.max(...ranges.map(([, t]) => t.getTime())));
+      const [money, all] = await Promise.all([loadMoney(), listShifts(from, to)]);
       if (!money.prefs.goal_amount) return;
-      const [from, to] = periodRange(new Date(), money.prefs.goal_period);
-      const shifts = await listShifts(from, to);
+      const [pf, pt] = periodRange(now, money.prefs.goal_period);
+      const shifts = all.filter((s) => new Date(s.started_at) >= pf && new Date(s.started_at) < pt);
       setState({ prefs: money.prefs, net: money.net, done: shifts.reduce((a, s) => a + shiftValue(s, money), 0) });
     })().catch(() => {});
   }, []);

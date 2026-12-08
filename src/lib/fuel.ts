@@ -5,6 +5,7 @@
 // Without Supabase env vars, settings are kept in localStorage (demo mode).
 
 import { createClient } from "@/lib/supabase/client";
+import { invalidate } from "@/lib/cache";
 
 export type Vehicle = "bicycle" | "motorcycle" | "car";
 
@@ -49,6 +50,7 @@ export async function getVehicleSettings(): Promise<VehicleSettings | null> {
 }
 
 export async function saveVehicleSettings(s: VehicleSettings): Promise<void> {
+  invalidate("money");
   if (useDemo) {
     localStorage.setItem(LS_KEY, JSON.stringify(s));
     return;
@@ -59,6 +61,7 @@ export async function saveVehicleSettings(s: VehicleSettings): Promise<void> {
   if (!user_id) throw new Error("not signed in");
   const { error } = await sb.from("profiles").upsert({ user_id, ...s });
   if (error) throw error;
+  invalidate("money");
 }
 
 /** Latest official price (₪/liter) that applies on the given date. */

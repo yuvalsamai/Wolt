@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { DeliveryApp } from "@/lib/shift-types";
 import { addApp, listAllApps, setAppActive } from "@/lib/shifts";
 import { errorMessage } from "@/lib/errors";
+import { Bone } from "@/components/skeleton";
 
 const COLORS = ["#16A34A", "#DC2626", "#CA8A04", "#DB2777", "#4F46E5", "#0D9488"];
 
@@ -63,7 +64,11 @@ export default function AppsSettings() {
       </p>
 
       {apps === null ? (
-        <p className="py-4 text-center text-ink-3">טוען…</p>
+        <div className="mt-3 space-y-2" aria-busy="true">
+          <Bone className="h-11 rounded-xl" />
+          <Bone className="h-11 rounded-xl" />
+          <Bone className="h-11 rounded-xl" />
+        </div>
       ) : (
         <ul className="mt-3 flex flex-col gap-2">
           {apps.map((a) => {
@@ -84,7 +89,7 @@ export default function AppsSettings() {
                     {a.name}
                   </span>
                   <span
-                    className={`flex size-5 items-center justify-center rounded-md text-xs text-white ${on ? "bg-brand" : "border-2 border-line bg-white"}`}
+                    className={`flex size-5 items-center justify-center rounded-md text-xs text-ink ${on ? "bg-brand" : "border-2 border-line bg-white"}`}
                   >
                     {on ? "✓" : ""}
                   </span>

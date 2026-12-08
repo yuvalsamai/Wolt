@@ -52,7 +52,7 @@ export function BottomNav() {
                   active ? "font-semibold text-ink" : "text-ink-3"
                 }`}
               >
-                <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-brand/12 text-brand-dark" : ""}`}>
+                <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-brand/20 text-brand-dark" : ""}`}>
                   <span className="block size-[22px]">{item.icon}</span>
                 </span>
                 {item.label}

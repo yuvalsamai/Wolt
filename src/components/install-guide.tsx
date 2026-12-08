@@ -84,7 +84,7 @@ export function InstallGuide() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-title"
-      className="install-fade-in fixed inset-0 z-50 flex flex-col overflow-y-auto bg-gradient-to-b from-brand to-brand-dark text-white"
+      className="install-fade-in fixed inset-0 z-50 flex flex-col overflow-y-auto bg-gradient-to-b from-[#14161a] to-black text-white"
     >
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
         <div className="flex justify-start">
@@ -104,11 +104,11 @@ export function InstallGuide() {
             <h2 id="install-title" className="text-2xl font-bold">
               מעולה, האפליקציה על המסך! 🎉
             </h2>
-            <p className="mt-2 text-white/90">מעכשיו פותחים את מעקב שליח ישר ממסך הבית.</p>
+            <p className="mt-2 text-white/90">מעכשיו פותחים את Earnet ישר ממסך הבית.</p>
             <button
               type="button"
               onClick={close}
-              className="mt-6 h-14 w-full rounded-2xl bg-white text-lg font-bold text-brand-dark"
+              className="mt-6 h-14 w-full rounded-2xl bg-brand text-lg font-bold text-ink"
             >
               יאללה, מתחילים
             </button>
@@ -117,7 +117,7 @@ export function InstallGuide() {
           <>
             <div className="mt-6 text-center">
               <h2 id="install-title" className="text-2xl font-bold">
-                שימו את מעקב שליח על מסך הבית
+                שימו את Earnet על מסך הבית
               </h2>
               <p className="mt-2 text-white/90">
                 נפתח במסך מלא, בלי שורת כתובת, בלחיצה אחת. בדיוק כמו אפליקציה.
@@ -129,7 +129,7 @@ export function InstallGuide() {
                 <button
                   type="button"
                   onClick={installNow}
-                  className="install-pulse h-16 w-full rounded-2xl bg-white text-xl font-bold text-brand-dark shadow-xl"
+                  className="install-pulse h-16 w-full rounded-2xl bg-brand text-xl font-bold text-ink shadow-xl"
                 >
                   📲 להתקנה עכשיו
                 </button>

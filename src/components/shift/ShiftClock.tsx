@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { DeliveryApp, Shift } from "@/lib/shift-types";
 import { endShift, getActiveShift, listApps, pauseShift, resumeShift, saveShift, startShift } from "@/lib/shifts";
-import { formatDuration, workedMs } from "@/lib/stats";
+import { formatDuration, ils, num, shiftDeliveries, shiftHours, shiftIncome, workedMs } from "@/lib/stats";
 import ShiftForm from "./ShiftForm";
 import { errorMessage } from "@/lib/errors";
+import { ClockSkeleton } from "@/components/skeleton";
 
 type Mode = "loading" | "idle" | "running" | "finishing" | "saved";
 
@@ -22,6 +23,7 @@ export default function ShiftClock() {
   const [now, setNow] = useState(0); // set on the client, avoids prerender time access
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Shift | null>(null); // the shift just saved, for the summary
 
   useEffect(() => {
     (async () => {
@@ -100,7 +102,7 @@ export default function ShiftClock() {
   }
 
   if (mode === "loading") {
-    return <p className="py-20 text-center text-ink-3">טוען…</p>;
+    return <ClockSkeleton />;
   }
 
   if (mode === "finishing" && shift) {
@@ -121,6 +123,7 @@ export default function ShiftClock() {
           submitLabel="שמירת משמרת"
           onSubmit={async (row) => {
             await saveShift(shift.id, row);
+            setSaved({ ...shift, ...row });
             setShift(null);
             setMode("saved");
           }}
@@ -134,6 +137,7 @@ export default function ShiftClock() {
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <span className="flex size-16 items-center justify-center rounded-full bg-money-soft text-3xl text-money">✓</span>
         <p className="font-display text-xl font-semibold">המשמרת נשמרה</p>
+        {saved && <SavedSummary s={saved} />}
         <div className="mt-2 flex gap-2">
           <Link href="/stats" className="btn-primary">
             לסטטיסטיקה
@@ -188,7 +192,7 @@ export default function ShiftClock() {
         <button
           onClick={onStart}
           disabled={busy}
-          className="flex size-40 flex-col items-center justify-center rounded-full bg-brand text-white shadow-[0_18px_40px_-14px_rgb(0_157_224/0.7)] ring-8 ring-brand/10 transition active:scale-95 disabled:opacity-60"
+          className="flex size-40 flex-col items-center justify-center rounded-full bg-brand text-ink shadow-[0_18px_40px_-14px_rgb(62_224_90/0.8)] ring-8 ring-brand/15 transition active:scale-95 disabled:opacity-60"
           aria-label="התחלת משמרת"
         >
           <svg viewBox="0 0 24 24" className="size-9" fill="currentColor" aria-hidden>
@@ -226,6 +230,31 @@ export default function ShiftClock() {
           <span className="text-ink-3" aria-hidden>‹</span>
         </Link>
       )}
+    </div>
+  );
+}
+
+/** What the courier just earned: the first thing they want to see after a shift. */
+function SavedSummary({ s }: { s: Shift }) {
+  const income = shiftIncome(s);
+  const hours = shiftHours(s);
+  if (income <= 0) return <p className="text-sm text-ink-2">אפשר להוסיף את הסכומים אחר כך מהסטטיסטיקה.</p>;
+  return (
+    <div className="card mt-1 w-full max-w-xs p-4">
+      <p className="num text-[34px] font-semibold leading-none text-money">{ils(income)}</p>
+      <p className="mt-2 text-xs text-ink-2">
+        {num(hours, 1)} שעות · {shiftDeliveries(s)} משלוחים{s.km ? ` · ${num(s.km, 1)} ק״מ` : ""}
+      </p>
+      <div className="mt-3 grid grid-cols-2 border-t border-line pt-3 [&>*+*]:border-s [&>*+*]:border-line">
+        <div>
+          <p className="num font-semibold">{ils(hours > 0 ? income / hours : null)}</p>
+          <p className="text-[11px] text-ink-3">לשעה</p>
+        </div>
+        <div>
+          <p className="num font-semibold">{ils(s.km > 0 ? income / s.km : null, 1)}</p>
+          <p className="text-[11px] text-ink-3">לק״מ</p>
+        </div>
+      </div>
     </div>
   );
 }
