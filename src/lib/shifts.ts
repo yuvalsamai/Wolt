@@ -6,6 +6,11 @@
 
 import { createClient } from "@/lib/supabase/client";
 import type { AppEntry, DeliveryApp, Shift, ShiftInput } from "@/lib/shift-types";
+import { cached, invalidate } from "@/lib/cache";
+
+// How long cached reads stay fresh. Our own writes clear them right away.
+const APPS_TTL = 5 * 60_000;
+const SHIFTS_TTL = 60_000;
 
 const useDemo = !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -82,7 +87,11 @@ const demoShifts = () => lsRead<Shift[]>(LS_SHIFTS, []);
 
 // ---------- apps ----------
 /** All the user's apps, including ones they turned off (archived). */
-export async function listAllApps(): Promise<DeliveryApp[]> {
+export function listAllApps(): Promise<DeliveryApp[]> {
+  return cached("apps", APPS_TTL, fetchAllApps);
+}
+
+async function fetchAllApps(): Promise<DeliveryApp[]> {
   if (useDemo) return lsRead(LS_APPS, DEMO_APPS);
   const { data, error } = await createClient()
     .from("apps")
@@ -99,6 +108,7 @@ export async function listApps(): Promise<DeliveryApp[]> {
 }
 
 export async function setAppActive(id: string, active: boolean): Promise<void> {
+  invalidate("apps");
   if (useDemo) {
     lsWrite(LS_APPS, (await listAllApps()).map((a) => (a.id === id ? { ...a, archived: !active } : a)));
     return;
@@ -108,6 +118,7 @@ export async function setAppActive(id: string, active: boolean): Promise<void> {
 }
 
 export async function addApp(name: string, color: string): Promise<DeliveryApp> {
+  invalidate("apps");
   if (useDemo) {
     const app = { id: crypto.randomUUID(), name, color, archived: false };
     lsWrite(LS_APPS, [...(await listAllApps()), app]);
@@ -189,6 +200,16 @@ export async function resumeShift(s: Shift): Promise<Shift> {
 
 /** Stop the clock now (long press). The money is filled in afterwards with saveShift. */
 export async function endShift(s: Shift): Promise<Shift> {
+  // cleared before and after, so a read that runs meanwhile can't keep the old list
+  invalidate("shifts:");
+  try {
+    return await endShiftNow(s);
+  } finally {
+    invalidate("shifts:");
+  }
+}
+
+async function endShiftNow(s: Shift): Promise<Shift> {
   const now = Date.now();
   return patchShift(s.id, {
     ended_at: new Date(now).toISOString(),
@@ -199,6 +220,16 @@ export async function endShift(s: Shift): Promise<Shift> {
 
 /** Create (id = null) or update a finished shift, replacing its per-app entries. */
 export async function saveShift(id: string | null, input: ShiftInput): Promise<void> {
+  // cleared before and after, so a read that runs meanwhile can't keep the old list
+  invalidate("shifts:");
+  try {
+    return await saveShiftNow(id, input);
+  } finally {
+    invalidate("shifts:");
+  }
+}
+
+async function saveShiftNow(id: string | null, input: ShiftInput): Promise<void> {
   const entries = input.entries.filter(hasValue);
   if (useDemo) {
     const prev = id ? demoShifts().find((x) => x.id === id) : undefined;
@@ -212,9 +243,12 @@ export async function saveShift(id: string | null, input: ShiftInput): Promise<v
   const shiftCols = { started_at: input.started_at, ended_at: input.ended_at, km: input.km, notes: input.notes };
   let shiftId = id;
   if (shiftId) {
-    const { error } = await sb.from("shifts").update(shiftCols).eq("id", shiftId);
-    if (error) throw error;
-    const del = await sb.from("shift_apps").delete().eq("shift_id", shiftId);
+    // both at once: one round trip instead of two
+    const [upd, del] = await Promise.all([
+      sb.from("shifts").update(shiftCols).eq("id", shiftId),
+      sb.from("shift_apps").delete().eq("shift_id", shiftId),
+    ]);
+    if (upd.error) throw upd.error;
     if (del.error) throw del.error;
   } else {
     const { data, error } = await sb.from("shifts").insert(shiftCols).select("id").single();
@@ -228,6 +262,16 @@ export async function saveShift(id: string | null, input: ShiftInput): Promise<v
 }
 
 export async function deleteShift(id: string): Promise<void> {
+  // cleared before and after, so a read that runs meanwhile can't keep the old list
+  invalidate("shifts:");
+  try {
+    return await deleteShiftNow(id);
+  } finally {
+    invalidate("shifts:");
+  }
+}
+
+async function deleteShiftNow(id: string): Promise<void> {
   if (useDemo) {
     lsWrite(LS_SHIFTS, demoShifts().filter((s) => s.id !== id));
     return;
@@ -244,7 +288,11 @@ export async function getShift(id: string): Promise<Shift | null> {
 }
 
 /** Finished shifts that started in [from, to), newest first. */
-export async function listShifts(from: Date, to: Date): Promise<Shift[]> {
+export function listShifts(from: Date, to: Date): Promise<Shift[]> {
+  return cached(`shifts:${from.toISOString()}:${to.toISOString()}`, SHIFTS_TTL, () => fetchShifts(from, to));
+}
+
+async function fetchShifts(from: Date, to: Date): Promise<Shift[]> {
   if (useDemo) {
     return demoShifts()
       .filter((s) => s.ended_at && s.started_at >= from.toISOString() && s.started_at < to.toISOString())

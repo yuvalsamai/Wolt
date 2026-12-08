@@ -1,7 +1,11 @@
-// Copies the free OCR engine (tesseract.js) into public/tesseract so the site serves it itself.
-import { cpSync, mkdirSync } from "node:fs";
+// Copies the free OCR engine (tesseract.js) into public/tesseract/<version>/ so the site serves it itself.
+// The version is in the path, so the files can be cached forever (browser + service worker)
+// and an upgrade simply uses new URLs.
+import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 
-const out = "public/tesseract";
+const version = JSON.parse(readFileSync("node_modules/tesseract.js/package.json", "utf8")).version;
+rmSync("public/tesseract", { recursive: true, force: true });
+const out = `public/tesseract/${version}`;
 mkdirSync(`${out}/core`, { recursive: true });
 mkdirSync(`${out}/lang`, { recursive: true });
 cpSync("node_modules/tesseract.js/dist/worker.min.js", `${out}/worker.min.js`);

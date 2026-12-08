@@ -13,7 +13,7 @@ export type ScreenshotData = {
   tips: number | null;
 };
 
-const BASE = "/tesseract";
+const BASE = `/tesseract/${process.env.NEXT_PUBLIC_TESSERACT_VERSION}`;
 const workerOpts = { workerPath: `${BASE}/worker.min.js`, corePath: `${BASE}/core`, langPath: `${BASE}/lang` };
 
 let hebWorker: Promise<Worker> | null = null;
@@ -141,10 +141,27 @@ function findDates(text: string): string[] {
   return out;
 }
 
-export async function readScreenshot(file: Blob): Promise<ScreenshotData> {
+/**
+ * Start downloading and starting both OCR engines now (e.g. when the user taps the button,
+ * while the phone's photo picker is open), so reading starts right away once a photo is chosen.
+ */
+export function warmUp(): void {
+  heb().catch(() => (hebWorker = null));
+  nums().catch(() => (numWorker = null));
+}
+
+export async function readScreenshot(file: Blob, onStage?: (stage: "loading" | "reading") => void): Promise<ScreenshotData> {
+  // both engines load in parallel (they used to load one after the other)
+  const hebP = heb();
+  const numP = nums();
+  hebP.catch(() => (hebWorker = null));
+  numP.catch(() => (numWorker = null));
   const img = await createImageBitmap(file);
   const canvas = prepare(img);
-  const { data } = await (await heb()).recognize(canvas, {}, { blocks: true });
+  onStage?.("loading");
+  const hw = await hebP;
+  onStage?.("reading");
+  const { data } = await hw.recognize(canvas, {}, { blocks: true });
   const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
 
   const result: ScreenshotData = { date_from: null, date_to: null, deliveries: null, km: null, total: null, earnings: null, tips: null };
@@ -154,7 +171,7 @@ export async function readScreenshot(file: Blob): Promise<ScreenshotData> {
 
   const layout = LAYOUTS.find((l) => l.detect.test(data.text))!;
   const found: Record<string, number> = {};
-  const w = await nums();
+  const w = await numP;
   for (const line of lines) {
     const key = layout.rows.find(([, re]) => re.test(line.text))?.[0];
     if (!key || found[key] != null) continue;

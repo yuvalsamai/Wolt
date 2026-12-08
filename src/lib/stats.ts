@@ -129,7 +129,12 @@ export function byApp(shifts: Shift[], apps: DeliveryApp[]): AppBreakdown[] {
 }
 
 /** Income per day inside [from, to), for the bar chart (week/month views). */
-export function dailyIncome(shifts: Shift[], from: Date, to: Date): { date: Date; income: number }[] {
+export function dailyIncome(
+  shifts: Shift[],
+  from: Date,
+  to: Date,
+  value: (s: Shift) => number = shiftIncome, // e.g. net profit
+): { date: Date; income: number }[] {
   const days: { date: Date; income: number }[] = [];
   for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) days.push({ date: new Date(d), income: 0 });
   for (const s of shifts) {
@@ -137,7 +142,7 @@ export function dailyIncome(shifts: Shift[], from: Date, to: Date): { date: Date
     const day = days.find(
       (x) => x.date.getFullYear() === sd.getFullYear() && x.date.getMonth() === sd.getMonth() && x.date.getDate() === sd.getDate(),
     );
-    if (day) day.income += shiftIncome(s);
+    if (day) day.income += value(s);
   }
   return days;
 }
