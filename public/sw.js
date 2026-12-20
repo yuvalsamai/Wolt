@@ -35,7 +35,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // /tesseract/<version>/ = the screenshot reader (~7MB): kept so it downloads once and works offline
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/tesseract/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/tesseract/") || url.pathname.startsWith("/pdfjs/")) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>
