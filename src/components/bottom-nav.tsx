@@ -25,6 +25,16 @@ const items = [
     ),
   },
   {
+    href: "/patur",
+    label: "עוסק פטור",
+    icon: (
+      <svg viewBox="0 0 24 24" {...stroke}>
+        <path d="M6 3.5h12V20l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3L6 20z" />
+        <path d="M9 8h6M9 11.5h6M9 15h3" />
+      </svg>
+    ),
+  },
+  {
     href: "/account",
     label: "חשבון",
     icon: (
@@ -40,7 +50,7 @@ export function BottomNav() {
   const path = usePathname();
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/90 backdrop-blur-md">
-      <ul className="mx-auto grid max-w-md grid-cols-3">
+      <ul className="mx-auto grid max-w-md grid-cols-4">
         {items.map((item) => {
           const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
           return (
