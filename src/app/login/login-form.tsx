@@ -38,7 +38,12 @@ export function LoginForm() {
     if (mode === "signin") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setMessage({ kind: "error", text: "אימייל או סיסמה שגויים." });
+        const text = /not confirmed/i.test(error.message)
+          ? "צריך קודם לאשר את המייל. חפשו מייל מאיתנו (גם בספאם)."
+          : /fetch|network/i.test(error.message)
+            ? "אין חיבור לאינטרנט, נסו שוב."
+            : "אימייל או סיסמה שגויים.";
+        setMessage({ kind: "error", text });
         setBusy(false);
         return;
       }
@@ -64,7 +69,7 @@ export function LoginForm() {
       router.replace("/");
       router.refresh();
     } else {
-      setMessage({ kind: "info", text: "שלחנו לך מייל לאישור. אחרי האישור תחזור/י לכאן מחובר/ת." });
+      setMessage({ kind: "info", text: "שלחנו לכם מייל לאישור. אחרי הלחיצה על הקישור במייל תחזרו לכאן מחוברים." });
     }
   }
 
@@ -114,14 +119,14 @@ export function LoginForm() {
           disabled={busy}
           className="btn-primary w-full"
         >
-          {mode === "signin" ? "כניסה" : "הרשמה"}
+          {busy ? "רגע…" : mode === "signin" ? "כניסה" : "הרשמה"}
         </button>
       </form>
 
       {message && (
         <p
           className={`rounded-xl p-3 text-sm ${
-            message.kind === "error" ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-800"
+            message.kind === "error" ? "bg-red-50 text-red-700" : "bg-money-soft text-money"
           }`}
         >
           {message.text}
@@ -136,7 +141,7 @@ export function LoginForm() {
         }}
         className="w-full text-center text-brand-dark underline-offset-4 hover:underline"
       >
-        {mode === "signin" ? "אין לך חשבון? להרשמה" : "יש לך חשבון? לכניסה"}
+        {mode === "signin" ? "אין לכם חשבון? להרשמה" : "יש לכם חשבון? לכניסה"}
       </button>
     </div>
   );

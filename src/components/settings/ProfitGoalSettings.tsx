@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_PREFS, getPrefs, savePrefs, type Prefs } from "@/lib/prefs";
+import { DEFAULT_PREFS, loadMoney, savePrefs, type Prefs } from "@/lib/prefs";
 import type { Period } from "@/lib/stats";
 
 const PERIODS: { id: Period; label: string }[] = [
@@ -17,8 +17,8 @@ export function ProfitGoalSettings() {
   const [status, setStatus] = useState<"loading" | "idle" | "saving" | "saved" | "error">("loading");
 
   useEffect(() => {
-    getPrefs()
-      .then((p) => {
+    loadMoney()
+      .then(({ prefs: p }) => {
         setPrefs(p);
         setGoal(p.goal_amount?.toString() ?? "");
         setStatus("idle");

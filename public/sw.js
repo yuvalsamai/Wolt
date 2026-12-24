@@ -1,7 +1,7 @@
 // Service worker: makes the site installable and usable like an app.
 // Static assets: cache-first. Pages: network-first, offline page as fallback.
 // Supabase and other cross-origin requests are never touched.
-const VERSION = "v1";
+const VERSION = "v3";
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 
@@ -34,7 +34,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  // /tesseract/<version>/ = the screenshot reader (~7MB): kept so it downloads once and works offline
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/tesseract/")) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>

@@ -16,7 +16,7 @@ export default async function AccountPage() {
       <h1 className="mb-4 px-1 font-display text-2xl font-semibold">חשבון</h1>
 
       <section className="card p-4">
-        <p className="eyebrow">מחובר/ת בתור</p>
+        <p className="eyebrow">מחוברים בתור</p>
         <p className="mt-0.5 text-sm font-medium" dir="ltr">
           {email}
         </p>

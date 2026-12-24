@@ -19,6 +19,7 @@ import {
 } from "@/lib/stats";
 import DailyBars from "./DailyBars";
 import { errorMessage } from "@/lib/errors";
+import { StatsSkeleton } from "@/components/skeleton";
 import { loadMoney, netMissingVehicle, shiftFuel, shiftValue, type Money } from "@/lib/prefs";
 
 const PERIODS: { id: Period; label: string }[] = [
@@ -67,7 +68,7 @@ export default function StatsView() {
   const fuel = money ? visible.reduce((a, s) => a + shiftFuel(s, money), 0) : 0;
   const value = net ? t.income - fuel : t.income;
   const per = (d: number) => (d > 0 ? value / d : null);
-  if (!from || !to) return <p className="py-16 text-center text-ink-3">טוען…</p>;
+  if (!from || !to) return <StatsSkeleton />;
   const isCurrent = to > new Date();
 
   return (
@@ -105,7 +106,7 @@ export default function StatsView() {
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {shifts === null ? (
-        <p className="py-16 text-center text-ink-3">טוען…</p>
+        <StatsSkeleton />
       ) : visible.length === 0 ? (
         <div className="card border-dashed px-6 py-12 text-center">
           <p className="font-display text-lg font-semibold">עדיין מחכים למשמרת הראשונה שלכם, סעו בזהירות (:</p>
@@ -158,8 +159,8 @@ export default function StatsView() {
 
           {period !== "day" && (
             <div className="card p-4">
-              <h2 className="eyebrow mb-2">הכנסה לפי יום</h2>
-              <DailyBars data={dailyIncome(visible, from, to)} compact={period === "month"} />
+              <h2 className="eyebrow mb-2">{net ? "רווח נקי לפי יום" : "הכנסה לפי יום"}</h2>
+              <DailyBars data={dailyIncome(visible, from, to, (s) => shiftValue(s, money))} compact={period === "month"} />
             </div>
           )}
 

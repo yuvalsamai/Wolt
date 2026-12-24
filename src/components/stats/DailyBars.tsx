@@ -29,7 +29,7 @@ export default function DailyBars({ data, compact }: { data: { date: Date; incom
             aria-label={`${d.date.toLocaleDateString("he-IL")}: ${ils(d.income)}`}
           >
             <span
-              className={`w-full rounded-t-[3px] ${active === i ? "bg-brand-dark" : "bg-brand/70"}`}
+              className={`w-full rounded-t-[3px] ${active === i ? "bg-brand-dark" : "bg-brand"}`}
               style={{ height: `${(d.income / max) * 100}%`, minHeight: d.income > 0 ? 2 : 0 }}
             />
           </button>

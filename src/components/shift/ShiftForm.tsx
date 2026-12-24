@@ -103,8 +103,12 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
     const s = new Date(`${date}T${start}`);
     const en = new Date(`${date}T${end}`);
     if (en.getTime() === s.getTime()) {
-      setError("שעת הסיום צריכה להיות אחרי שעת ההתחלה");
-      return;
+      // a clocked shift shorter than a minute shows the same time twice: keep it, as one minute
+      if (initial?.ended_at) en.setMinutes(en.getMinutes() + 1);
+      else {
+        setError("שעת הסיום צריכה להיות אחרי שעת ההתחלה");
+        return;
+      }
     }
     if (en < s) en.setDate(en.getDate() + 1); // shift crossed midnight
     if (en.getTime() - s.getTime() > 24 * 3_600_000) {
@@ -230,7 +234,7 @@ export default function ShiftForm({ apps, allApps, initial, submitLabel = "שמ�
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {/* total + save, stays above the bottom nav */}
-      <div className="sticky bottom-[76px] z-10 -mx-1 mt-1 flex items-center gap-2 rounded-2xl border border-line bg-white/95 p-2 shadow-[0_8px_30px_-12px_rgb(14_26_36/0.25)] backdrop-blur">
+      <div className="bottom-above-nav sticky z-10 -mx-1 mt-1 flex items-center gap-2 rounded-2xl border border-line bg-white/95 p-2 shadow-[0_8px_30px_-12px_rgb(14_26_36/0.25)] backdrop-blur">
         <div className="px-2">
           <p className="text-[11px] leading-none text-ink-3">סה״כ</p>
           <p className="num mt-1 text-xl font-semibold leading-none text-money">₪{fmt(total)}</p>

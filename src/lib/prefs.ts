@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { Shift } from "@/lib/shift-types";
 import type { Period } from "@/lib/stats";
 import { shiftIncome } from "@/lib/stats";
-import { fuelCost, getVehicleSettings, listFuelPrices, priceOn, type FuelPrice, type VehicleSettings } from "@/lib/fuel";
+import { fuelCost, getVehicleSettings, listFuelPrices, priceOn, type FuelPrice, type Vehicle, type VehicleSettings } from "@/lib/fuel";
+import { cached, invalidate } from "@/lib/cache";
 
 export type Prefs = {
   show_net_profit: boolean;
@@ -43,6 +44,7 @@ export async function getPrefs(): Promise<Prefs> {
 
 /** Saves only the given fields; the vehicle settings on the same row are kept. */
 export async function savePrefs(p: Partial<Prefs>): Promise<void> {
+  invalidate("money");
   if (useDemo) {
     localStorage.setItem(LS_KEY, JSON.stringify({ ...(await getPrefs()), ...p }));
     return;
@@ -53,6 +55,7 @@ export async function savePrefs(p: Partial<Prefs>): Promise<void> {
   if (!user_id) throw new Error("not signed in");
   const { error } = await sb.from("profiles").upsert({ user_id, ...p });
   if (error) throw error;
+  invalidate("money");
 }
 
 /** Everything needed to turn income into net profit. */
@@ -62,13 +65,42 @@ export type Money = {
   prices: FuelPrice[];
 };
 
-export async function loadMoney(): Promise<Money & { prefs: Prefs }> {
-  const [prefs, vehicle, prices] = await Promise.all([
-    getPrefs().catch(() => DEFAULT_PREFS),
-    getVehicleSettings().catch(() => null),
-    listFuelPrices(),
-  ]);
+/** Cached for the tab (cleared when the profile is saved), so every screen doesn't ask again. */
+export function loadMoney(): Promise<Money & { prefs: Prefs }> {
+  return cached("money", 5 * 60_000, fetchMoney);
+}
+
+async function fetchMoney(): Promise<Money & { prefs: Prefs }> {
+  const [{ prefs, vehicle }, prices] = await Promise.all([readProfile(), listFuelPrices()]);
   return { prefs, net: prefs.show_net_profit, vehicle, prices };
+}
+
+/** Prefs and vehicle live on the same profiles row: read it once. */
+async function readProfile(): Promise<{ prefs: Prefs; vehicle: VehicleSettings | null }> {
+  if (useDemo) {
+    const [prefs, vehicle] = await Promise.all([getPrefs().catch(() => DEFAULT_PREFS), getVehicleSettings().catch(() => null)]);
+    return { prefs, vehicle };
+  }
+  const { data, error } = await createClient()
+    .from("profiles")
+    .select("show_net_profit, goal_amount, goal_period, vehicle, km_per_liter, fuel_price_override")
+    .maybeSingle();
+  if (error) throw error; // not cached: the next screen tries again
+  if (!data) return { prefs: DEFAULT_PREFS, vehicle: null };
+  return {
+    prefs: {
+      show_net_profit: !!data.show_net_profit,
+      goal_amount: data.goal_amount == null ? null : Number(data.goal_amount),
+      goal_period: (data.goal_period as Period) ?? "week",
+    },
+    vehicle: data.vehicle
+      ? {
+          vehicle: data.vehicle as Vehicle,
+          km_per_liter: data.km_per_liter == null ? null : Number(data.km_per_liter),
+          fuel_price_override: data.fuel_price_override == null ? null : Number(data.fuel_price_override),
+        }
+      : null,
+  };
 }
 
 /** Fuel cost of one shift, priced by the shift's date. */

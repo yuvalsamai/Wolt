@@ -5,11 +5,10 @@ import {
   VEHICLES,
   FALLBACK_FUEL_PRICE,
   fuelCost,
-  getFuelPrice,
-  getVehicleSettings,
   saveVehicleSettings,
   type Vehicle,
 } from "@/lib/fuel";
+import { loadMoney } from "@/lib/prefs";
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
@@ -23,8 +22,12 @@ export function VehicleSettings() {
   const [status, setStatus] = useState<"loading" | "idle" | "saving" | "saved" | "error">("loading");
 
   useEffect(() => {
-    Promise.all([getVehicleSettings(), getFuelPrice()])
-      .then(([s, p]) => {
+    // same cached profile read as the home and stats screens: usually instant here
+    loadMoney()
+      .then(({ vehicle: s, prices }) => {
+        const today = new Date().toISOString().slice(0, 10);
+        const cur = prices.filter((x) => x.validFrom <= today).at(-1);
+        const p = { price: cur?.price ?? FALLBACK_FUEL_PRICE, validFrom: cur?.validFrom ?? null };
         if (s) {
           setVehicle(s.vehicle);
           setKmPerLiter(s.km_per_liter?.toString() ?? "");

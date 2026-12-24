@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Cool "asphalt" paper, deep ink, Wolt sky blue for actions,
+ * Design tokens. Cool "asphalt" paper, deep ink, Earnet logo green for actions (with ink text on it),
  * one green that only ever means money.
  */
 @theme {
-  --color-brand: #009de0;
-  --color-brand-dark: #0079ad;
+  --color-brand: #3ee05a; /* the green of the Earnet logo */
+  --color-brand-dark: #12873a; /* same green, dark enough for text on white */
   --color-paper: #eef1f4;
   --color-ink: #0e1a24;
   --color-ink-2: #4a5866;
@@ -29,6 +29,19 @@ body {
 /* Room for the iPhone home bar under the bottom nav */
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+/* Height of the bottom nav, including the iPhone home bar area. */
+:root {
+  --nav-h: calc(3.5rem + max(env(safe-area-inset-bottom), 0.5rem));
+}
+/* Page content ends above the nav */
+.pb-nav {
+  padding-bottom: calc(var(--nav-h) + 1.5rem);
+}
+/* Sticky bars (form total + save) ride just above the nav on every phone */
+.bottom-above-nav {
+  bottom: calc(var(--nav-h) + 0.5rem);
 }
 
 @layer components {
